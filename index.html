@@ -1,0 +1,1074 @@
+﻿<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GestorPro • Stock, Categorias, Vendas, Caixa & Faturas</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f4c81">
+  <script src="./html2canvas.min.js"></script>
+  <script>
+    if (location.search.includes('reset=1')) {
+      localStorage.clear();
+      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => caches.delete(k)));
+      history.replaceState({}, '', location.pathname);
+    }
+  </script>
+  <style>
+    :root { --brand: #0f4c81; --bg: #f1f5f9; --border: #cbd5e1; --text: #0f172a; --muted: #64748b; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); }
+
+    .license-overlay {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 20px;
+    }
+    .license-card {
+      background: #fff; width: 440px; max-width: 100%; border-radius: 12px; padding: 28px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45); text-align: center;
+    }
+    .license-card h2 { font-size: 20px; margin-bottom: 6px; }
+    .license-card p { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+    .license-error { color: #dc2626; font-size: 12px; font-weight: 700; margin-top: 8px; display: none; }
+
+    .topbar {
+      background: #0f172a; color: #fff; padding: 12px 20px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge-pro { background: #f59e0b; color: #000; font-weight: 800; font-size: 11px; padding: 2px 7px; border-radius: 4px; }
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; background: #1e293b; padding: 8px 20px; border-bottom: 1px solid #334155; }
+    .tab-btn {
+      background: transparent; color: #cbd5e1; border: none; padding: 8px 14px; border-radius: 6px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: #2563eb; color: #fff; }
+
+    .container { max-width: 1440px; margin: 0 auto; padding: 20px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 16px; }
+    .card h3 { font-size: 15px; color: var(--brand); margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-box { background: #fff; padding: 16px; border-radius: 8px; border-left: 4px solid var(--brand); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .kpi-box.green { border-left-color: #059669; }
+    .kpi-box.amber { border-left-color: #d97706; }
+    .kpi-box.red { border-left-color: #dc2626; }
+    .kpi-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+    .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; text-align: left; }
+    .form-group label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; }
+    input, select, textarea { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; width: 100%; }
+    input[readonly] { background: #e2e8f0; color: #475569; font-weight: 700; cursor: not-allowed; }
+
+    .btn { padding: 8px 14px; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-warning { background: #f59e0b; color: #000; }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid #64748b; color: inherit; }
+
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.data-table th { background: #f8fafc; color: #475569; padding: 9px 8px; text-align: left; border-bottom: 2px solid #e2e8f0; font-size: 11px; text-transform: uppercase; }
+    table.data-table td { padding: 8px; border-bottom: 1px solid #e2e8f0; }
+    .badge-cat { background: #e0f2fe; color: #0369a1; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .stock-ok { background: #dcfce7; color: #166534; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .stock-low { background: #fee2e2; color: #991b1b; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+
+    .pdv-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+    @media (max-width: 960px) { .pdv-grid { grid-template-columns: 1fr; } }
+
+    .doc-workspace { display: grid; grid-template-columns: 420px 1fr; gap: 18px; }
+    @media (max-width: 1024px) { .doc-workspace { grid-template-columns: 1fr; } }
+    .a4-sheet { width: 210mm; min-height: 297mm; background: #fff; padding: 14mm; box-shadow: 0 4px 20px rgba(0,0,0,0.12); display: flex; flex-direction: column; color: #111827; }
+    .sheet-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .company-branding { display: flex; gap: 12px; align-items: center; max-width: 62%; }
+    #previewLogo { max-width: 80px; max-height: 80px; object-fit: contain; }
+    .company-details h2 { font-size: 17px; color: var(--brand); font-weight: 800; }
+    .company-details p { font-size: 11px; color: #374151; line-height: 1.4; }
+    .doc-badge { background: var(--brand); color: #fff; font-weight: 700; font-size: 13px; padding: 6px 12px; border-radius: 4px; text-align: center; margin-bottom: 6px; }
+    .divider { border: none; border-top: 2px solid var(--brand); margin: 12px 0; }
+    .client-box { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid var(--brand); padding: 9px 12px; border-radius: 4px; margin-bottom: 14px; font-size: 12px; }
+    .items-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 11.5px; }
+    .items-table th { background: var(--brand); color: #fff; padding: 7px 6px; text-align: left; }
+    .items-table td { padding: 6px; border-bottom: 1px solid #e2e8f0; }
+    .bottom-section { display: flex; justify-content: space-between; gap: 18px; margin-top: auto; }
+    .totals-table { width: 230px; border-collapse: collapse; font-size: 12px; }
+    .totals-table td { padding: 5px 8px; border-bottom: 1px solid #e2e8f0; }
+    .totals-table td:last-child { text-align: right; font-weight: 700; }
+    .totals-table .grand-total td { background: var(--brand); color: #fff; font-size: 13px; }
+    .signatures-area { display: flex; justify-content: space-between; margin-top: 28px; padding: 0 20px; }
+    .sig-block { width: 200px; text-align: center; }
+    .sig-space { height: 60px; display: flex; align-items: flex-end; justify-content: center; }
+    #previewStamp { max-height: 70px; max-width: 160px; object-fit: contain; }
+    .sig-line { border-top: 1px solid #374151; padding-top: 4px; font-size: 11px; }
+    .sheet-footer { text-align: center; font-size: 9.5px; color: #9ca3af; margin-top: 14px; border-top: 1px solid #f1f5f9; padding-top: 6px; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: flex; justify-content: center; align-items: center; z-index: 200; }
+    .modal-content { background: #fff; width: 660px; max-width: 95vw; border-radius: 10px; overflow: hidden; }
+    .modal-header { background: #0f172a; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 18px; max-height: 75vh; overflow-y: auto; }
+    .modal-footer { padding: 12px 18px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+    @media print {
+      @page { size: A4; margin: 0; }
+      .no-print, .license-overlay { display: none !important; }
+      .container { padding: 0; margin: 0; }
+      .doc-workspace { display: block; }
+      .a4-sheet { width: 210mm; min-height: 297mm; box-shadow: none; margin: 0; padding: 14mm; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ATIVAÇÃO NUMÉRICA (20xx) -->
+  <div id="licenseOverlay" class="license-overlay no-print">
+    <div class="license-card">
+      <div style="font-size:36px; margin-bottom:8px;">🔐</div>
+      <h2>Ativação Oficial • GestorPro</h2>
+      <p>Stock, Categorias, Vendas Diárias, Caixa & Faturas • Insira o <strong>NUIT</strong> e o <strong>Código Numérico</strong> (20 dígitos).</p>
+      <div class="form-group">
+        <label>NUIT da Empresa Licenciada</label>
+        <input type="text" id="licNuit" inputmode="numeric" placeholder="Ex: 55566">
+      </div>
+      <div class="form-group">
+        <label>Código Numérico de Ativação</label>
+        <input type="text" id="licToken" inputmode="numeric" placeholder="2000-0000-0000-0000-0000" style="font-family:monospace; font-size:16px; font-weight:700; text-align:center; letter-spacing:1px;">
+      </div>
+      <button id="btnActivate" class="btn btn-primary" style="width:100%; justify-content:center; padding:12px;">✅ Verificar Código e Ativar</button>
+      <div id="licError" class="license-error">❌ Código inválido para o GestorPro, expirado ou NUIT não correspondente.</div>
+    </div>
+  </div>
+
+  <header class="topbar no-print">
+    <div class="brand">
+      <span class="badge-pro">GESTOR PRO</span>
+      <h1 style="font-size:16px;">Stock, Vendas, Caixa & Faturação</h1>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button id="installAppBtn" class="btn btn-warning" style="display:none;">📲 Instalar App</button>
+      <button id="btnOpenSettings" class="btn btn-outline" style="color:#fff; border-color:#475569;">⚙️ Empresa & Backup</button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs no-print">
+    <button class="tab-btn active" data-tab="tabPdv">🛒 Vendas (PDV)</button>
+    <button class="tab-btn" data-tab="tabStock">📦 Produtos em Stock</button>
+    <button class="tab-btn" data-tab="tabAddStock">➕ Adicionar Stock & Categorias</button>
+    <button class="tab-btn" data-tab="tabCash">💰 Caixa Diário</button>
+    <button class="tab-btn" data-tab="tabDocs">📄 Cotações & Faturas A4</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ABA 1: VENDAS (PDV) -->
+    <section id="tabPdv" class="tab-panel active no-print">
+      <div class="kpi-grid">
+        <div class="kpi-box green"><div class="kpi-label">Vendas Hoje</div><div class="kpi-val" id="kpiSalesToday">0,00 MT</div></div>
+        <div class="kpi-box"><div class="kpi-label">Nº de Vendas Hoje</div><div class="kpi-val" id="kpiSalesCount">0</div></div>
+        <div class="kpi-box amber"><div class="kpi-label">Lucro Hoje</div><div class="kpi-val" id="kpiProfitToday">0,00 MT</div></div>
+        <div class="kpi-box red"><div class="kpi-label">Alertas Stock Baixo</div><div class="kpi-val" id="kpiLowStock">0</div></div>
+      </div>
+
+      <div class="pdv-grid">
+        <div class="card">
+          <h3>1. Produtos Disponíveis em Stock</h3>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <input type="text" id="pdvSearch" placeholder="🔍 Pesquisar produto...">
+            <select id="pdvCatFilter"><option value="">Todas as Categorias</option></select>
+          </div>
+          <div style="max-height:380px; overflow-y:auto;">
+            <table class="data-table">
+              <thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Em Stock</th><th>Ação</th></tr></thead>
+              <tbody id="pdvProductsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>2. Carrinho e Finalização</h3>
+          <div id="pdvCartList" style="min-height:140px; margin-bottom:12px;"></div>
+          <div class="grid-2">
+            <div class="form-group"><label>Cliente</label><input type="text" id="pdvClient" placeholder="Consumidor Final"></div>
+            <div class="form-group">
+              <label>Meio de Pagamento</label>
+              <select id="pdvPayMethod">
+                <option value="Numerário">Numerário (Cash)</option>
+                <option value="M-Pesa">M-Pesa</option>
+                <option value="e-Mola">e-Mola</option>
+                <option value="POS / Banco">POS / Banco</option>
+              </select>
+            </div>
+          </div>
+          <div style="background:#f8fafc; padding:12px; border-radius:6px; border:1px solid #cbd5e1; margin:10px 0; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:700;">TOTAL DA VENDA:</span>
+            <span id="pdvCartTotal" style="font-size:20px; font-weight:800; color:#059669;">0,00 MT</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button id="btnFinalizeSale" class="btn btn-success" style="flex:1; justify-content:center; padding:12px;">✅ Concluir Venda</button>
+            <button id="btnSaleToInvoice" class="btn btn-primary" style="padding:12px;">📄 Emitir A4</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: MOSTRAR PRODUTOS EM STOCK -->
+    <section id="tabStock" class="tab-panel no-print">
+      <div class="kpi-grid">
+        <div class="kpi-box"><div class="kpi-label">Total de Itens Cadastrados</div><div class="kpi-val" id="stkTotalItems">0</div></div>
+        <div class="kpi-box green"><div class="kpi-label">Unidades Totais em Armazém</div><div class="kpi-val" id="stkTotalUnits">0</div></div>
+        <div class="kpi-box amber"><div class="kpi-label">Valor de Custo em Stock</div><div class="kpi-val" id="stkTotalCostVal">0,00 MT</div></div>
+        <div class="kpi-box green"><div class="kpi-label">Valor Potencial de Venda</div><div class="kpi-val" id="stkTotalSellVal">0,00 MT</div></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <h3 style="border:none; margin:0;">📋 Lista Completa de Produtos em Stock</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="stockCatFilter" style="width:200px;"><option value="">Todas as Categorias</option></select>
+            <input type="text" id="stockSearch" placeholder="🔍 Pesquisar nome ou código..." style="width:230px;">
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr><th>Cód</th><th>Produto</th><th>Categoria</th><th>Unid</th><th>Custo</th><th>Venda</th><th>Em Stock</th><th>Estado</th><th>Ações Rápidas</th></tr>
+            </thead>
+            <tbody id="stockTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: ADICIONAR STOCK & CATEGORIAS -->
+    <section id="tabAddStock" class="tab-panel no-print">
+      <div class="grid-2">
+        <div class="card">
+          <h3>🏷️ Gerir Categorias de Produtos</h3>
+          <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <input type="text" id="newCatName" placeholder="Ex: Tubos PVC, Ferragens, Elétrica, Serviços...">
+            <button id="btnAddCategory" class="btn btn-primary">+ Criar</button>
+          </div>
+          <div id="categoriesList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+
+        <div class="card">
+          <h3>📥 Reposição Rápida de Stock (Entrada de Mercadoria)</h3>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Selecionar Produto Existente</label>
+              <select id="quickRestockSelect"></select>
+            </div>
+            <div class="form-group">
+              <label>Quantidade a Adicionar</label>
+              <input type="number" id="quickRestockQty" min="1" step="1" value="10">
+            </div>
+          </div>
+          <button id="btnQuickRestock" class="btn btn-success" style="width:100%; justify-content:center;">➕ Somar ao Stock Atual</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🆕 Cadastrar Novo Produto no Stock</h3>
+        <div class="grid-4">
+          <div class="form-group"><label>Código / Ref</label><input type="text" id="prodCode" placeholder="Ex: PRD-01"></div>
+          <div class="form-group"><label>Nome do Produto *</label><input type="text" id="prodName" placeholder="Ex: Tubo PVC 50mm"></div>
+          <div class="form-group"><label>Categoria *</label><select id="prodCategory"></select></div>
+          <div class="form-group"><label>Unidade</label><input type="text" id="prodUnit" value="Unid"></div>
+          <div class="form-group"><label>Preço de Custo (MT)</label><input type="number" id="prodCost" min="0" step="0.01" value="0"></div>
+          <div class="form-group"><label>Preço de Venda (MT) *</label><input type="number" id="prodPrice" min="0" step="0.01" value="0"></div>
+          <div class="form-group"><label>Quantidade Inicial *</label><input type="number" id="prodQty" min="0" step="0.01" value="0"></div>
+          <div class="form-group"><label>Stock Mínimo (Alerta)</label><input type="number" id="prodMin" min="0" step="1" value="5"></div>
+        </div>
+        <button id="btnSaveProduct" class="btn btn-primary" style="margin-top:8px;">💾 Guardar Produto no Stock</button>
+      </div>
+    </section>
+
+    <!-- ABA 4: CAIXA DIÁRIO -->
+    <section id="tabCash" class="tab-panel no-print">
+      <div class="kpi-grid">
+        <div class="kpi-box"><div class="kpi-label">Abertura do Caixa</div><div class="kpi-val" id="cashOpenVal">0,00 MT</div></div>
+        <div class="kpi-box green"><div class="kpi-label">Entradas (Vendas Hoje)</div><div class="kpi-val" id="cashInVal">0,00 MT</div></div>
+        <div class="kpi-box red"><div class="kpi-label">Saídas / Despesas</div><div class="kpi-val" id="cashOutVal">0,00 MT</div></div>
+        <div class="kpi-box amber"><div class="kpi-label">Saldo Final em Caixa</div><div class="kpi-val" id="cashNetVal">0,00 MT</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>🔓 Abertura de Caixa & Saídas</h3>
+          <div class="grid-2">
+            <div class="form-group"><label>Valor de Abertura (MT)</label><input type="number" id="inputCashOpening" min="0" step="0.01" placeholder="0.00"></div>
+            <div class="form-group" style="justify-content:flex-end;"><button id="btnSetOpening" class="btn btn-primary">Definir Abertura</button></div>
+          </div>
+          <hr style="margin:14px 0; border:none; border-top:1px solid #e2e8f0;">
+          <div class="grid-3">
+            <div class="form-group"><label>Descrição da Saída</label><input type="text" id="expDesc" placeholder="Ex: Transporte / Compra"></div>
+            <div class="form-group"><label>Valor (MT)</label><input type="number" id="expAmount" min="0" step="0.01"></div>
+            <div class="form-group" style="justify-content:flex-end;"><button id="btnAddExpense" class="btn btn-danger">➖ Lançar Saída</button></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>💳 Totais por Carteira / Pagamento (Hoje)</h3>
+          <table class="data-table">
+            <thead><tr><th>Meio de Pagamento</th><th>Total Recebido</th></tr></thead>
+            <tbody id="cashByMethodBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🧾 Extrato de Movimentos do Dia</h3>
+        <table class="data-table">
+          <thead><tr><th>Hora</th><th>Movimento</th><th>Descrição / Cliente</th><th>Carteira</th><th>Valor</th></tr></thead>
+          <tbody id="cashMovementsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ABA 5: COTAÇÕES & FATURAS A4 -->
+    <section id="tabDocs" class="tab-panel">
+      <div class="doc-workspace">
+        <div class="no-print">
+          <div class="card">
+            <h3>1. Documento Comercial A4</h3>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Tipo</label>
+                <select id="docType">
+                  <option value="COTAÇÃO (PROFORMA)">Cotação (Proforma)</option>
+                  <option value="FATURA">Fatura</option>
+                  <option value="FATURA-RECIBO">Fatura-Recibo</option>
+                  <option value="RECIBO">Recibo</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Nº Doc</label><input type="text" id="docNumber" value="DOC-2026/001"></div>
+              <div class="form-group"><label>Data</label><input type="date" id="docDate"></div>
+              <div class="form-group"><label>Validade</label><input type="date" id="docValidUntil"></div>
+              <div class="form-group"><label>Cliente</label><input type="text" id="clientName" placeholder="Nome do Cliente"></div>
+              <div class="form-group"><label>NUIT Cliente</label><input type="text" id="clientNuit" placeholder="NUIT"></div>
+              <div class="form-group"><label>Telefone</label><input type="text" id="clientPhone" placeholder="+258..."></div>
+              <div class="form-group"><label>Endereço</label><input type="text" id="clientAddress" placeholder="Cidade"></div>
+            </div>
+            <div class="grid-3" style="margin-top:8px;">
+              <div class="form-group"><label>IVA (%)</label><select id="taxRate"><option value="16">16%</option><option value="0">0%</option><option value="5">5%</option></select></div>
+              <div class="form-group"><label>Desconto</label><input type="number" id="discountValue" value="0" min="0" step="0.01"></div>
+              <div class="form-group"><label>Moeda</label><select id="currencySymbol"><option value="MT">MT</option><option value="USD">USD</option></select></div>
+            </div>
+            <div class="form-group"><label>Observações</label><textarea id="docNotes" rows="2">Pagamento à vista ou 50% na adjudicação.</textarea></div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+              <button id="btnAddDocRow" class="btn btn-sm btn-primary">+ Linha</button>
+              <button id="btnPrintDoc" class="btn btn-sm btn-success">🖨️ Imprimir / PDF</button>
+              <button id="btnPngDoc" class="btn btn-sm btn-warning">🖼️ PNG</button>
+              <button id="btnConvertDocToSale" class="btn btn-sm btn-primary">🛒 Converter em Venda</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>2. Itens do Documento</h3>
+            <div id="docItemsEditor"></div>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <div id="invoiceSheet" class="a4-sheet">
+            <div class="sheet-header">
+              <div class="company-branding">
+                <img id="previewLogo" src="" alt="Logo" style="display:none;">
+                <div class="company-details">
+                  <h2 id="previewCompName">SUA EMPRESA COMERCIAL, LDA</h2>
+                  <p id="previewCompSlogan">Comércio Geral & Serviços</p>
+                  <p id="previewCompAddress">Moçambique</p>
+                  <p id="previewCompContact">+258 84 000 0000</p>
+                  <p id="previewCompNuit"><strong>NUIT:</strong> ---</p>
+                </div>
+              </div>
+              <div style="text-align:right; min-width:180px;">
+                <div class="doc-badge" id="previewDocType">COTAÇÃO (PROFORMA)</div>
+                <p style="font-size:11px;"><strong>Nº:</strong> <span id="previewDocNumber">DOC-2026/001</span></p>
+                <p style="font-size:11px;"><strong>Data:</strong> <span id="previewDocDate">--/--/----</span></p>
+                <p style="font-size:11px;"><strong>Validade:</strong> <span id="previewDocValid">--/--/----</span></p>
+              </div>
+            </div>
+            <hr class="divider">
+            <div class="client-box">
+              <strong>CLIENTE:</strong> <span id="previewClientName">Consumidor Final</span> •
+              <strong>NUIT:</strong> <span id="previewClientNuit">N/A</span> •
+              <strong>Tel:</strong> <span id="previewClientPhone">N/A</span><br>
+              <span id="previewClientAddress">Moçambique</span>
+            </div>
+            <table class="items-table">
+              <thead><tr><th>#</th><th>Descrição</th><th style="text-align:center;">Unid</th><th style="text-align:right;">Qtd</th><th style="text-align:right;">Unit.</th><th style="text-align:right;">Total</th></tr></thead>
+              <tbody id="previewItemsBody"></tbody>
+            </table>
+            <div class="bottom-section">
+              <div style="flex:1; font-size:10.5px;">
+                <div style="border:1px solid #cbd5e1; padding:8px; border-radius:4px; margin-bottom:8px;">
+                  <strong>DADOS DE PAGAMENTO:</strong><br><span id="previewBankDetails" style="white-space:pre-line;">---</span>
+                </div>
+                <div style="border:1px solid #cbd5e1; padding:8px; border-radius:4px;">
+                  <strong>OBSERVAÇÕES:</strong><br><span id="previewNotes" style="white-space:pre-line;"></span>
+                </div>
+              </div>
+              <table class="totals-table">
+                <tr><td>Subtotal:</td><td id="previewSubtotal">0,00 MT</td></tr>
+                <tr id="discountRow" style="display:none;"><td>Desconto:</td><td id="previewDiscount">- 0,00 MT</td></tr>
+                <tr><td id="previewTaxLabel">IVA (16%):</td><td id="previewTax">0,00 MT</td></tr>
+                <tr class="grand-total"><td>TOTAL:</td><td id="previewTotal">0,00 MT</td></tr>
+              </table>
+            </div>
+            <div class="signatures-area">
+              <div class="sig-block"><div class="sig-space"></div><div class="sig-line">O Cliente</div></div>
+              <div class="sig-block"><div class="sig-space"><img id="previewStamp" src="" alt="Carimbo" style="display:none;"></div><div class="sig-line">A Administração</div></div>
+            </div>
+            <footer class="sheet-footer">GestorPro • Licença Oficial: <span id="footerLicenseTag">---</span></footer>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL EMPRESA & BACKUP -->
+  <div id="settingsModal" class="modal-backdrop no-print" style="display:none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 style="font-size:16px;">⚙️ Configuração da Empresa & Backup</h2>
+        <button id="btnCloseSettings" style="background:none; border:none; color:#fff; font-size:18px; cursor:pointer;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="grid-2">
+          <div class="form-group"><label>Nome da Empresa</label><input type="text" id="cfgCompName"></div>
+          <div class="form-group"><label>Slogan</label><input type="text" id="cfgCompSlogan"></div>
+          <div class="form-group"><label>🔒 NUIT (Bloqueado pela Licença)</label><input type="text" id="cfgCompNuit" readonly></div>
+          <div class="form-group"><label>Cor Principal</label><input type="color" id="cfgBrandColor" value="#0f4c81"></div>
+          <div class="form-group"><label>Endereço</label><input type="text" id="cfgCompAddress"></div>
+          <div class="form-group"><label>Contactos</label><input type="text" id="cfgCompContact"></div>
+        </div>
+        <div class="form-group"><label>Dados Bancários / M-Pesa / e-Mola</label><textarea id="cfgBankDetails" rows="2"></textarea></div>
+        <div class="grid-2">
+          <div class="form-group"><label>Logotipo (Máx 1.5MB)</label><input type="file" id="cfgLogoInput" accept="image/png,image/jpeg,image/webp"></div>
+          <div class="form-group"><label>Carimbo (Máx 1.5MB)</label><input type="file" id="cfgStampInput" accept="image/png,image/jpeg,image/webp"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnExportBackup" class="btn btn-outline">💾 Exportar Backup (.json)</button>
+        <label class="btn btn-outline" style="cursor:pointer;">
+          📂 Restaurar Backup
+          <input type="file" id="inputImportBackup" accept=".json" style="display:none;">
+        </label>
+        <button id="btnSaveSettings" class="btn btn-primary">✅ Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MASTER_SECRET = "LOFORTE_COMMERCIAL_SUITE_2026_ECDSA_HMAC_MASTER_KEY_994812";
+    const STORAGE_LIC_KEY = "gestorPro_signed_license_v2";
+    let verifiedLicense = null;
+
+    async function computeHmacDigits(message, length = 14) {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey('raw', enc.encode(MASTER_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message));
+      const bytes = new Uint8Array(sig);
+      let num = 0n;
+      for (let i = 0; i < 8; i++) num = (num << 8n) + BigInt(bytes[i]);
+      return (num % (10n ** BigInt(length))).toString().padStart(length, '0');
+    }
+
+    function decodeExpiryDays(expBlock) {
+      if (expBlock === '0000') return null;
+      const days = parseInt(expBlock, 10);
+      if (isNaN(days) || days <= 0) return -1;
+      return Date.UTC(2026, 0, 1) + days * 86400000;
+    }
+
+    async function verifyNumericLicense(rawCode, expectedNuit = null) {
+      try {
+        if (!rawCode) return null;
+        const digitsOnly = rawCode.replace(/\D/g, '');
+        if (digitsOnly.length === 20 && digitsOnly.startsWith('20')) {
+          if (!expectedNuit || expectedNuit.length < 4) return null;
+          const expBlock = digitsOnly.slice(2, 6);
+          const providedSig = digitsOnly.slice(6, 20);
+          const expMs = decodeExpiryDays(expBlock);
+          if (expMs !== null && expMs < Date.now()) return null;
+          const expectedSig = await computeHmacDigits(`GP2|${expectedNuit}|${expBlock}`, 14);
+          if (providedSig !== expectedSig) return null;
+          const formatted = `${digitsOnly.slice(0,4)}-${digitsOnly.slice(4,8)}-${digitsOnly.slice(8,12)}-${digitsOnly.slice(12,16)}-${digitsOnly.slice(16,20)}`;
+          return { lic_id: formatted, product: 'gestorpro-v2', nuit: expectedNuit };
+        }
+        return null;
+      } catch (e) { return null; }
+    }
+
+    async function checkBootLicense() {
+      const savedToken = localStorage.getItem(STORAGE_LIC_KEY);
+      const savedNuit = localStorage.getItem('gestorPro_bound_nuit') || state.company.nuit;
+      const payload = await verifyNumericLicense(savedToken, savedNuit);
+      if (payload) {
+        verifiedLicense = payload;
+        state.company.nuit = payload.nuit;
+        localStorage.setItem('gestorPro_bound_nuit', payload.nuit);
+        document.getElementById('licenseOverlay').style.display = 'none';
+        document.getElementById('footerLicenseTag').textContent = `${payload.lic_id} • NUIT ${payload.nuit}`;
+        applyCompanyUI();
+        return true;
+      }
+      document.getElementById('licenseOverlay').style.display = 'flex';
+      return false;
+    }
+
+    let state = {
+      company: {
+        name: "SUA EMPRESA COMERCIAL, LDA", slogan: "Comércio Geral & Serviços", nuit: "---",
+        color: "#0f4c81", address: "Moçambique", contact: "+258 84 000 0000",
+        bank: "Millennium BIM • M-Pesa • e-Mola", logo: "", stamp: ""
+      },
+      categories: JSON.parse(localStorage.getItem('gp_categories') || '["Geral", "Materiais", "Ferragens", "Serviços"]'),
+      products: JSON.parse(localStorage.getItem('gp_products') || '[]'),
+      sales: JSON.parse(localStorage.getItem('gp_sales') || '[]'),
+      expenses: JSON.parse(localStorage.getItem('gp_expenses') || '[]'),
+      cashOpening: JSON.parse(localStorage.getItem('gp_cash_opening') || '{}')
+    };
+
+    let cart = [];
+    let docItems = [{ desc: "Serviço / Produto", unit: "Unid", qty: 1, price: 0 }];
+
+    function saveState() {
+      localStorage.setItem('gp_company', JSON.stringify(state.company));
+      localStorage.setItem('gp_categories', JSON.stringify(state.categories));
+      localStorage.setItem('gp_products', JSON.stringify(state.products));
+      localStorage.setItem('gp_sales', JSON.stringify(state.sales));
+      localStorage.setItem('gp_expenses', JSON.stringify(state.expenses));
+      localStorage.setItem('gp_cash_opening', JSON.stringify(state.cashOpening));
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatMoney(val) {
+      return Number(val || 0).toLocaleString('pt-MZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' MT';
+    }
+
+    let deferredPrompt;
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installAppBtn').style.display = 'inline-block';
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const savedComp = localStorage.getItem('gp_company');
+      if (savedComp) { try { state.company = { ...state.company, ...JSON.parse(savedComp) }; } catch (e) {} }
+
+      document.getElementById('docDate').value = todayISO();
+      document.getElementById('docValidUntil').value = todayISO();
+
+      await checkBootLicense();
+      refreshAllViews();
+
+      document.getElementById('licToken').addEventListener('input', (e) => {
+        const d = e.target.value.replace(/\D/g, '').slice(0, 20);
+        const parts = d.match(/.{1,4}/g);
+        e.target.value = parts ? parts.join('-') : '';
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(btn.dataset.tab).classList.add('active');
+          refreshAllViews();
+        });
+      });
+
+      document.getElementById('btnActivate').addEventListener('click', async () => {
+        const n = document.getElementById('licNuit').value.replace(/\D/g, '');
+        const t = document.getElementById('licToken').value.trim();
+        const p = await verifyNumericLicense(t, n);
+        if (!p) { document.getElementById('licError').style.display = 'block'; return; }
+        localStorage.setItem(STORAGE_LIC_KEY, t);
+        localStorage.setItem('gestorPro_bound_nuit', p.nuit);
+        state.company.nuit = p.nuit;
+        saveState();
+        await checkBootLicense();
+      });
+
+      document.getElementById('installAppBtn').addEventListener('click', () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => { deferredPrompt = null; document.getElementById('installAppBtn').style.display = 'none'; });
+      });
+
+      // Categorias e Stock
+      document.getElementById('btnAddCategory').addEventListener('click', () => {
+        const cat = document.getElementById('newCatName').value.trim();
+        if (!cat) return;
+        if (!state.categories.includes(cat)) state.categories.push(cat);
+        document.getElementById('newCatName').value = '';
+        saveState();
+        refreshAllViews();
+      });
+
+      document.getElementById('btnQuickRestock').addEventListener('click', () => {
+        const id = document.getElementById('quickRestockSelect').value;
+        const qty = parseFloat(document.getElementById('quickRestockQty').value) || 0;
+        const prod = state.products.find(p => p.id === id);
+        if (!prod || qty <= 0) return;
+        prod.qty += qty;
+        saveState();
+        refreshAllViews();
+        alert(`Adicionadas +${qty} ${prod.unit} ao produto "${prod.name}"!`);
+      });
+
+      document.getElementById('btnSaveProduct').addEventListener('click', saveProduct);
+      document.getElementById('stockSearch').addEventListener('input', renderStockTable);
+      document.getElementById('stockCatFilter').addEventListener('change', renderStockTable);
+      document.getElementById('pdvSearch').addEventListener('input', renderPdvProducts);
+      document.getElementById('pdvCatFilter').addEventListener('change', renderPdvProducts);
+
+      // PDV
+      document.getElementById('btnFinalizeSale').addEventListener('click', finalizeSale);
+      document.getElementById('btnSaleToInvoice').addEventListener('click', sendCartToInvoice);
+
+      // Caixa
+      document.getElementById('btnSetOpening').addEventListener('click', () => {
+        const val = Math.max(0, parseFloat(document.getElementById('inputCashOpening').value) || 0);
+        state.cashOpening[todayISO()] = val;
+        saveState();
+        renderCashTab();
+      });
+      document.getElementById('btnAddExpense').addEventListener('click', () => {
+        const desc = document.getElementById('expDesc').value.trim();
+        const amount = Math.max(0, parseFloat(document.getElementById('expAmount').value) || 0);
+        if (!desc || amount <= 0) return;
+        state.expenses.unshift({ date: todayISO(), time: new Date().toTimeString().slice(0, 5), desc, amount });
+        document.getElementById('expDesc').value = '';
+        document.getElementById('expAmount').value = '';
+        saveState();
+        renderCashTab();
+      });
+
+      // Docs A4
+      document.getElementById('btnAddDocRow').addEventListener('click', () => { docItems.push({ desc: '', unit: 'Unid', qty: 1, price: 0 }); renderDocEditor(); updateDocPreview(); });
+      document.getElementById('btnPrintDoc').addEventListener('click', () => window.print());
+      document.getElementById('btnPngDoc').addEventListener('click', () => {
+        if (typeof html2canvas === 'undefined') return;
+        html2canvas(document.getElementById('invoiceSheet'), { scale: 2 }).then(c => {
+          const a = document.createElement('a'); a.download = 'documento_gestorpro.png'; a.href = c.toDataURL('image/png'); a.click();
+        });
+      });
+      document.getElementById('btnConvertDocToSale').addEventListener('click', convertDocToSale);
+      ['docType', 'docNumber', 'docDate', 'docValidUntil', 'clientName', 'clientNuit', 'clientPhone', 'clientAddress', 'taxRate', 'discountValue', 'docNotes']
+        .forEach(id => document.getElementById(id).addEventListener('input', updateDocPreview));
+
+      // Empresa & Backup
+      document.getElementById('btnOpenSettings').addEventListener('click', () => { applyCompanyUI(); document.getElementById('settingsModal').style.display = 'flex'; });
+      document.getElementById('btnCloseSettings').addEventListener('click', () => document.getElementById('settingsModal').style.display = 'none');
+      document.getElementById('btnSaveSettings').addEventListener('click', () => {
+        if (!verifiedLicense) return;
+        state.company.name = document.getElementById('cfgCompName').value || 'EMPRESA, LDA';
+        state.company.slogan = document.getElementById('cfgCompSlogan').value;
+        state.company.nuit = verifiedLicense.nuit;
+        state.company.color = document.getElementById('cfgBrandColor').value;
+        state.company.address = document.getElementById('cfgCompAddress').value;
+        state.company.contact = document.getElementById('cfgCompContact').value;
+        state.company.bank = document.getElementById('cfgBankDetails').value;
+        saveState(); applyCompanyUI();
+        document.getElementById('settingsModal').style.display = 'none';
+      });
+      document.getElementById('cfgLogoInput').addEventListener('change', (e) => handleImg(e, 'logo'));
+      document.getElementById('cfgStampInput').addEventListener('change', (e) => handleImg(e, 'stamp'));
+      document.getElementById('btnExportBackup').addEventListener('click', exportBackup);
+      document.getElementById('inputImportBackup').addEventListener('change', importBackup);
+    });
+
+    function refreshAllViews() {
+      renderCategoriesUI();
+      renderPdvProducts();
+      renderCart();
+      renderStockTable();
+      renderCashTab();
+      renderDocEditor();
+      updateDocPreview();
+    }
+
+    function renderCategoriesUI() {
+      const catList = document.getElementById('categoriesList');
+      const prodSel = document.getElementById('prodCategory');
+      const pdvFilter = document.getElementById('pdvCatFilter');
+      const stkFilter = document.getElementById('stockCatFilter');
+      const restockSel = document.getElementById('quickRestockSelect');
+
+      const oldPdv = pdvFilter.value;
+      const oldStk = stkFilter.value;
+
+      catList.innerHTML = '';
+      prodSel.innerHTML = '';
+      pdvFilter.innerHTML = '<option value="">Todas as Categorias</option>';
+      stkFilter.innerHTML = '<option value="">Todas as Categorias</option>';
+
+      state.categories.forEach((cat, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'badge-cat';
+        chip.style.padding = '5px 10px';
+        chip.textContent = cat + ' ';
+        if (state.categories.length > 1) {
+          const x = document.createElement('b');
+          x.textContent = '✕';
+          x.style.cursor = 'pointer';
+          x.onclick = () => { state.categories.splice(idx, 1); saveState(); refreshAllViews(); };
+          chip.appendChild(x);
+        }
+        catList.appendChild(chip);
+
+        [prodSel, pdvFilter, stkFilter].forEach(sel => {
+          const opt = document.createElement('option');
+          opt.value = cat; opt.textContent = cat;
+          sel.appendChild(opt);
+        });
+      });
+
+      pdvFilter.value = oldPdv;
+      stkFilter.value = oldStk;
+
+      restockSel.innerHTML = '';
+      state.products.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `${p.name} (Atual: ${p.qty} ${p.unit})`;
+        restockSel.appendChild(opt);
+      });
+    }
+
+    function saveProduct() {
+      const code = document.getElementById('prodCode').value.trim() || `PRD-${state.products.length + 1}`;
+      const name = document.getElementById('prodName').value.trim();
+      const category = document.getElementById('prodCategory').value || 'Geral';
+      const unit = document.getElementById('prodUnit').value.trim() || 'Unid';
+      const cost = Math.max(0, parseFloat(document.getElementById('prodCost').value) || 0);
+      const price = Math.max(0, parseFloat(document.getElementById('prodPrice').value) || 0);
+      const qty = Math.max(0, parseFloat(document.getElementById('prodQty').value) || 0);
+      const min = Math.max(0, parseFloat(document.getElementById('prodMin').value) || 0);
+
+      if (!name) { alert('Insira o nome do produto.'); return; }
+      const existing = state.products.find(p => p.code.toLowerCase() === code.toLowerCase());
+      if (existing) {
+        existing.name = name; existing.category = category; existing.unit = unit;
+        existing.cost = cost; existing.price = price; existing.qty += qty; existing.min = min;
+      } else {
+        state.products.push({ id: Date.now().toString(), code, name, category, unit, cost, price, qty, min });
+      }
+      ['prodCode', 'prodName'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('prodQty').value = '0';
+      saveState();
+      refreshAllViews();
+      alert('Produto guardado no stock com sucesso!');
+    }
+
+    function renderStockTable() {
+      const q = document.getElementById('stockSearch').value.toLowerCase();
+      const cat = document.getElementById('stockCatFilter').value;
+      const tbody = document.getElementById('stockTableBody');
+      tbody.innerHTML = '';
+
+      let lowCount = 0, totalUnits = 0, totalCost = 0, totalSell = 0;
+
+      state.products.forEach((p, idx) => {
+        totalUnits += p.qty;
+        totalCost += p.qty * p.cost;
+        totalSell += p.qty * p.price;
+        if (p.qty <= p.min) lowCount++;
+
+        if (cat && p.category !== cat) return;
+        if (q && !p.name.toLowerCase().includes(q) && !p.code.toLowerCase().includes(q)) return;
+
+        const tr = document.createElement('tr');
+        const tdCode = document.createElement('td'); tdCode.textContent = p.code;
+        const tdName = document.createElement('td'); tdName.style.fontWeight = '600'; tdName.textContent = p.name;
+        const tdCat = document.createElement('td'); tdCat.innerHTML = `<span class="badge-cat">${p.category || 'Geral'}</span>`;
+        const tdUnit = document.createElement('td'); tdUnit.textContent = p.unit;
+        const tdCost = document.createElement('td'); tdCost.textContent = formatMoney(p.cost);
+        const tdPrice = document.createElement('td'); tdPrice.textContent = formatMoney(p.price);
+        const tdQty = document.createElement('td'); tdQty.style.fontWeight = '700'; tdQty.textContent = String(p.qty);
+
+        const tdStatus = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = p.qty <= p.min ? 'stock-low' : 'stock-ok';
+        badge.textContent = p.qty <= p.min ? 'Stock Baixo' : 'Disponível';
+        tdStatus.appendChild(badge);
+
+        const tdAct = document.createElement('td');
+        const btnAdd = document.createElement('button'); btnAdd.className = 'btn btn-sm btn-success'; btnAdd.textContent = '+ Stock';
+        btnAdd.onclick = () => {
+          const add = parseFloat(prompt(`Adicionar quantas unidades em "${p.name}"?`, '10'));
+          if (add > 0) { p.qty += add; saveState(); refreshAllViews(); }
+        };
+        const btnDel = document.createElement('button'); btnDel.className = 'btn btn-sm btn-danger'; btnDel.style.marginLeft = '4px'; btnDel.textContent = '✕';
+        btnDel.onclick = () => { if (confirm('Eliminar produto?')) { state.products.splice(idx, 1); saveState(); refreshAllViews(); } };
+        tdAct.append(btnAdd, btnDel);
+
+        tr.append(tdCode, tdName, tdCat, tdUnit, tdCost, tdPrice, tdQty, tdStatus, tdAct);
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('kpiLowStock').textContent = String(lowCount);
+      document.getElementById('stkTotalItems').textContent = String(state.products.length);
+      document.getElementById('stkTotalUnits').textContent = String(totalUnits);
+      document.getElementById('stkTotalCostVal').textContent = formatMoney(totalCost);
+      document.getElementById('stkTotalSellVal').textContent = formatMoney(totalSell);
+    }
+
+    function renderPdvProducts() {
+      const q = document.getElementById('pdvSearch').value.toLowerCase();
+      const cat = document.getElementById('pdvCatFilter').value;
+      const tbody = document.getElementById('pdvProductsBody');
+      tbody.innerHTML = '';
+
+      state.products.forEach(p => {
+        if (cat && p.category !== cat) return;
+        if (q && !p.name.toLowerCase().includes(q) && !p.code.toLowerCase().includes(q)) return;
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td'); td1.textContent = `${p.name} (${p.code})`;
+        const td2 = document.createElement('td'); td2.innerHTML = `<span class="badge-cat">${p.category || 'Geral'}</span>`;
+        const td3 = document.createElement('td'); td3.textContent = formatMoney(p.price);
+        const td4 = document.createElement('td'); td4.textContent = `${p.qty} ${p.unit}`;
+        const td5 = document.createElement('td');
+        const btn = document.createElement('button'); btn.className = 'btn btn-sm btn-primary'; btn.textContent = '+ Vender'; btn.disabled = p.qty <= 0;
+        btn.onclick = () => addToCart(p.id);
+        td5.appendChild(btn);
+        tr.append(td1, td2, td3, td4, td5);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addToCart(prodId) {
+      const prod = state.products.find(p => p.id === prodId);
+      if (!prod || prod.qty <= 0) return;
+      const item = cart.find(c => c.prodId === prodId);
+      if (item) {
+        if (item.qty + 1 > prod.qty) { alert('Stock insuficiente!'); return; }
+        item.qty += 1;
+      } else {
+        cart.push({ prodId: prod.id, name: prod.name, unit: prod.unit, cost: prod.cost, price: prod.price, qty: 1 });
+      }
+      renderCart();
+    }
+
+    function renderCart() {
+      const box = document.getElementById('pdvCartList');
+      box.innerHTML = '';
+      let total = 0;
+      if (cart.length === 0) box.innerHTML = '<p style="font-size:12px; color:#64748b;">Carrinho vazio. Selecione produtos à esquerda.</p>';
+      cart.forEach((c, idx) => {
+        const sub = c.qty * c.price; total += sub;
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #e2e8f0; font-size:13px;';
+        const left = document.createElement('div'); left.textContent = `${c.qty}x ${c.name} (${formatMoney(sub)})`;
+        const btn = document.createElement('button'); btn.className = 'btn btn-sm btn-danger'; btn.textContent = '✕';
+        btn.onclick = () => { cart.splice(idx, 1); renderCart(); };
+        row.append(left, btn); box.appendChild(row);
+      });
+      document.getElementById('pdvCartTotal').textContent = formatMoney(total);
+    }
+
+    function finalizeSale() {
+      if (cart.length === 0) { alert('Adicione pelo menos 1 produto.'); return; }
+      let total = 0, profit = 0;
+      for (const c of cart) {
+        const prod = state.products.find(p => p.id === c.prodId);
+        if (!prod || prod.qty < c.qty) { alert(`Stock insuficiente para ${c.name}`); return; }
+      }
+      for (const c of cart) {
+        const prod = state.products.find(p => p.id === c.prodId);
+        prod.qty -= c.qty;
+        total += c.qty * c.price;
+        profit += c.qty * (c.price - c.cost);
+      }
+      state.sales.unshift({
+        id: Date.now().toString(), date: todayISO(), time: new Date().toTimeString().slice(0, 5),
+        client: document.getElementById('pdvClient').value.trim() || 'Consumidor Final',
+        method: document.getElementById('pdvPayMethod').value, items: [...cart], total, profit
+      });
+      cart = []; document.getElementById('pdvClient').value = '';
+      saveState(); refreshAllViews();
+      alert('Venda concluída, stock atualizado e entrada registada no caixa!');
+    }
+
+    function sendCartToInvoice() {
+      if (cart.length === 0) return;
+      docItems = cart.map(c => ({ desc: c.name, unit: c.unit, qty: c.qty, price: c.price }));
+      document.getElementById('docType').value = 'FATURA-RECIBO';
+      document.getElementById('clientName').value = document.getElementById('pdvClient').value;
+      document.querySelector('[data-tab="tabDocs"]').click();
+    }
+
+    function renderCashTab() {
+      const today = todayISO();
+      const opening = Number(state.cashOpening[today] || 0);
+      const todaySales = state.sales.filter(s => s.date === today);
+      const todayExp = state.expenses.filter(e => e.date === today);
+      const totalIn = todaySales.reduce((acc, s) => acc + s.total, 0);
+      const totalProfit = todaySales.reduce((acc, s) => acc + s.profit, 0);
+      const totalOut = todayExp.reduce((acc, e) => acc + e.amount, 0);
+
+      document.getElementById('kpiSalesToday').textContent = formatMoney(totalIn);
+      document.getElementById('kpiSalesCount').textContent = String(todaySales.length);
+      document.getElementById('kpiProfitToday').textContent = formatMoney(totalProfit);
+      document.getElementById('cashOpenVal').textContent = formatMoney(opening);
+      document.getElementById('cashInVal').textContent = formatMoney(totalIn);
+      document.getElementById('cashOutVal').textContent = formatMoney(totalOut);
+      document.getElementById('cashNetVal').textContent = formatMoney(opening + totalIn - totalOut);
+
+      const byMethod = {};
+      todaySales.forEach(s => { byMethod[s.method] = (byMethod[s.method] || 0) + s.total; });
+      const mBody = document.getElementById('cashByMethodBody'); mBody.innerHTML = '';
+      Object.entries(byMethod).forEach(([m, v]) => {
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td'); td1.textContent = m;
+        const td2 = document.createElement('td'); td2.textContent = formatMoney(v);
+        tr.append(td1, td2); mBody.appendChild(tr);
+      });
+
+      const movBody = document.getElementById('cashMovementsBody'); movBody.innerHTML = '';
+      todaySales.forEach(s => {
+        const tr = document.createElement('tr');
+        [s.time, 'ENTRADA (Venda)', s.client, s.method, `+ ${formatMoney(s.total)}`].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+        movBody.appendChild(tr);
+      });
+      todayExp.forEach(e => {
+        const tr = document.createElement('tr');
+        [e.time, 'SAÍDA (Despesa)', e.desc, 'Caixa', `- ${formatMoney(e.amount)}`].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+        movBody.appendChild(tr);
+      });
+    }
+
+    function renderDocEditor() {
+      const box = document.getElementById('docItemsEditor'); box.innerHTML = '';
+      docItems.forEach((it, idx) => {
+        const div = document.createElement('div');
+        div.style.cssText = 'display:grid; grid-template-columns:2fr 0.7fr 0.7fr 1fr auto; gap:4px; margin-bottom:6px;';
+        const i1 = document.createElement('input'); i1.value = it.desc; i1.placeholder = 'Descrição'; i1.oninput = e => { it.desc = e.target.value; updateDocPreview(); };
+        const i2 = document.createElement('input'); i2.value = it.unit; i2.placeholder = 'Unid'; i2.oninput = e => { it.unit = e.target.value; updateDocPreview(); };
+        const i3 = document.createElement('input'); i3.type = 'number'; i3.value = it.qty; i3.oninput = e => { it.qty = parseFloat(e.target.value) || 0; updateDocPreview(); };
+        const i4 = document.createElement('input'); i4.type = 'number'; i4.value = it.price; i4.oninput = e => { it.price = parseFloat(e.target.value) || 0; updateDocPreview(); };
+        const b = document.createElement('button'); b.className = 'btn btn-sm btn-danger'; b.textContent = '✕';
+        b.onclick = () => { if (docItems.length > 1) { docItems.splice(idx, 1); renderDocEditor(); updateDocPreview(); } };
+        div.append(i1, i2, i3, i4, b); box.appendChild(div);
+      });
+    }
+
+    function updateDocPreview() {
+      document.getElementById('previewDocType').textContent = document.getElementById('docType').value;
+      document.getElementById('previewDocNumber').textContent = document.getElementById('docNumber').value;
+      document.getElementById('previewDocDate').textContent = document.getElementById('docDate').value;
+      document.getElementById('previewDocValid').textContent = document.getElementById('docValidUntil').value;
+      document.getElementById('previewClientName').textContent = document.getElementById('clientName').value || 'Consumidor Final';
+      document.getElementById('previewClientNuit').textContent = document.getElementById('clientNuit').value || 'N/A';
+      document.getElementById('previewClientPhone').textContent = document.getElementById('clientPhone').value || 'N/A';
+      document.getElementById('previewClientAddress').textContent = document.getElementById('clientAddress').value || 'Moçambique';
+      document.getElementById('previewNotes').textContent = document.getElementById('docNotes').value;
+
+      const tbody = document.getElementById('previewItemsBody'); tbody.innerHTML = '';
+      let sub = 0;
+      docItems.forEach((it, i) => {
+        const tot = (it.qty || 0) * (it.price || 0); sub += tot;
+        const tr = document.createElement('tr');
+        [i + 1, it.desc, it.unit, it.qty, formatMoney(it.price), formatMoney(tot)].forEach(val => { const td = document.createElement('td'); td.textContent = String(val); tr.appendChild(td); });
+        tbody.appendChild(tr);
+      });
+      const disc = Math.min(sub, Math.max(0, parseFloat(document.getElementById('discountValue').value) || 0));
+      const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+      const base = sub - disc;
+      const tax = base * (taxRate / 100);
+      document.getElementById('previewSubtotal').textContent = formatMoney(sub);
+      document.getElementById('previewTaxLabel').textContent = `IVA (${taxRate}%):`;
+      document.getElementById('previewTax').textContent = formatMoney(tax);
+      document.getElementById('previewTotal').textContent = formatMoney(base + tax);
+    }
+
+    function convertDocToSale() {
+      let total = 0;
+      docItems.forEach(it => {
+        total += (it.qty || 0) * (it.price || 0);
+        const p = state.products.find(pr => pr.name.toLowerCase() === (it.desc || '').toLowerCase());
+        if (p && p.qty >= it.qty) p.qty -= it.qty;
+      });
+      state.sales.unshift({
+        id: Date.now().toString(), date: todayISO(), time: new Date().toTimeString().slice(0, 5),
+        client: document.getElementById('clientName').value || 'Cliente Fatura',
+        method: 'Fatura / Banco', items: [...docItems], total, profit: 0
+      });
+      saveState(); refreshAllViews(); alert('Documento convertido em venda e registado no caixa!');
+    }
+
+    function applyCompanyUI() {
+      const nuit = verifiedLicense ? verifiedLicense.nuit : '---';
+      state.company.nuit = nuit;
+      document.documentElement.style.setProperty('--brand', state.company.color || '#0f4c81');
+      document.getElementById('cfgCompName').value = state.company.name;
+      document.getElementById('cfgCompSlogan').value = state.company.slogan;
+      document.getElementById('cfgCompNuit').value = nuit;
+      document.getElementById('cfgBrandColor').value = state.company.color;
+      document.getElementById('cfgCompAddress').value = state.company.address;
+      document.getElementById('cfgCompContact').value = state.company.contact;
+      document.getElementById('cfgBankDetails').value = state.company.bank;
+      document.getElementById('previewCompName').textContent = state.company.name;
+      document.getElementById('previewCompSlogan').textContent = state.company.slogan;
+      document.getElementById('previewCompAddress').textContent = state.company.address;
+      document.getElementById('previewCompContact').textContent = state.company.contact;
+      document.getElementById('previewCompNuit').textContent = `NUIT: ${nuit}`;
+      document.getElementById('previewBankDetails').textContent = state.company.bank;
+      const l = document.getElementById('previewLogo');
+      if (state.company.logo) { l.src = state.company.logo; l.style.display = 'block'; } else { l.style.display = 'none'; }
+      const st = document.getElementById('previewStamp');
+      if (state.company.stamp) { st.src = state.company.stamp; st.style.display = 'block'; } else { st.style.display = 'none'; }
+    }
+
+    function handleImg(e, key) {
+      const f = e.target.files[0]; if (!f || f.size > 1572864) return;
+      const r = new FileReader(); r.onload = ev => { state.company[key] = ev.target.result; applyCompanyUI(); }; r.readAsDataURL(f);
+    }
+
+    function exportBackup() {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(state, null, 2));
+      const a = document.createElement('a'); a.href = dataStr; a.download = `backup_gestorpro_${state.company.nuit}.json`; a.click();
+    }
+
+    function importBackup(e) {
+      const f = e.target.files[0]; if (!f || f.size > 5242880 || !verifiedLicense) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.company) state.company = { ...state.company, ...parsed.company, nuit: verifiedLicense.nuit };
+          if (Array.isArray(parsed.categories)) state.categories = parsed.categories;
+          if (Array.isArray(parsed.products)) state.products = parsed.products;
+          if (Array.isArray(parsed.sales)) state.sales = parsed.sales;
+          if (Array.isArray(parsed.expenses)) state.expenses = parsed.expenses;
+          if (parsed.cashOpening) state.cashOpening = parsed.cashOpening;
+          saveState(); applyCompanyUI(); refreshAllViews();
+          alert(`Backup completo restaurado! (NUIT ${verifiedLicense.nuit} preservado)`);
+        } catch (err) { alert('Ficheiro de backup inválido.'); }
+      };
+      r.readAsText(f);
+    }
+  </script>
+</body>
+</html>
