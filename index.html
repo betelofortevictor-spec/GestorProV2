@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GestorPro • Stock, Categorias, Vendas, Caixa & Faturas</title>
+  <title>Sistema Completo • Estoque, Vendas & Fatura Proforma</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0f4c81">
   <script src="./html2canvas.min.js"></script>
@@ -37,7 +37,8 @@
       position: sticky; top: 0; z-index: 100;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .badge-pro { background: #f59e0b; color: #000; font-weight: 800; font-size: 11px; padding: 2px 7px; border-radius: 4px; }
+    .badge-one { background: #10b981; color: #052e16; font-weight: 800; font-size: 11px; padding: 2px 8px; border-radius: 4px; }
+
     .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; background: #1e293b; padding: 8px 20px; border-bottom: 1px solid #334155; }
     .tab-btn {
       background: transparent; color: #cbd5e1; border: none; padding: 8px 14px; border-radius: 6px;
@@ -130,29 +131,29 @@
 </head>
 <body>
 
-  <!-- ATIVAÇÃO NUMÉRICA (20xx) -->
+  <!-- ATIVAÇÃO NUMÉRICA (ACEITA CÓDIGOS DE 20 DÍGITOS DO GERADOR ADMIN) -->
   <div id="licenseOverlay" class="license-overlay no-print">
     <div class="license-card">
       <div style="font-size:36px; margin-bottom:8px;">🔐</div>
-      <h2>Ativação Oficial • GestorPro</h2>
-      <p>Stock, Categorias, Vendas Diárias, Caixa & Faturas • Insira o <strong>NUIT</strong> e o <strong>Código Numérico</strong> (20 dígitos).</p>
+      <h2>Ativação Oficial • Sistema Único</h2>
+      <p>Registro de Venda, Controle de Estoque & Fatura Proforma • Insira o <strong>NUIT</strong> e o <strong>Código Numérico</strong> (20 dígitos).</p>
       <div class="form-group">
         <label>NUIT da Empresa Licenciada</label>
         <input type="text" id="licNuit" inputmode="numeric" placeholder="Ex: 55566">
       </div>
       <div class="form-group">
         <label>Código Numérico de Ativação</label>
-        <input type="text" id="licToken" inputmode="numeric" placeholder="2000-0000-0000-0000-0000" style="font-family:monospace; font-size:16px; font-weight:700; text-align:center; letter-spacing:1px;">
+        <input type="text" id="licToken" inputmode="numeric" placeholder="0000-0000-0000-0000-0000" style="font-family:monospace; font-size:16px; font-weight:700; text-align:center; letter-spacing:1px;">
       </div>
       <button id="btnActivate" class="btn btn-primary" style="width:100%; justify-content:center; padding:12px;">✅ Verificar Código e Ativar</button>
-      <div id="licError" class="license-error">❌ Código inválido para o GestorPro, expirado ou NUIT não correspondente.</div>
+      <div id="licError" class="license-error">❌ Código inválido, expirado ou NUIT não correspondente.</div>
     </div>
   </div>
 
   <header class="topbar no-print">
     <div class="brand">
-      <span class="badge-pro">GESTOR PRO</span>
-      <h1 style="font-size:16px;">Stock, Vendas, Caixa & Faturação</h1>
+      <span class="badge-one">APLICATIVO ÚNICO</span>
+      <h1 style="font-size:16px;">Vendas, Estoque & Fatura Proforma</h1>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button id="installAppBtn" class="btn btn-warning" style="display:none;">📲 Instalar App</button>
@@ -161,87 +162,99 @@
   </header>
 
   <nav class="nav-tabs no-print">
-    <button class="tab-btn active" data-tab="tabPdv">🛒 Vendas (PDV)</button>
-    <button class="tab-btn" data-tab="tabStock">📦 Produtos em Stock</button>
-    <button class="tab-btn" data-tab="tabAddStock">➕ Adicionar Stock & Categorias</button>
-    <button class="tab-btn" data-tab="tabCash">💰 Caixa Diário</button>
-    <button class="tab-btn" data-tab="tabDocs">📄 Cotações & Faturas A4</button>
+    <button class="tab-btn active" data-tab="tabSales">🛒 Registro de Vendas & Caixa</button>
+    <button class="tab-btn" data-tab="tabStockList">📦 Produtos em Stock</button>
+    <button class="tab-btn" data-tab="tabStockAdd">➕ Adicionar Stock & Categorias</button>
+    <button class="tab-btn" data-tab="tabProforma">📄 Fatura Proforma (A4)</button>
   </nav>
 
   <main class="container">
 
-    <!-- ABA 1: VENDAS (PDV) -->
-    <section id="tabPdv" class="tab-panel active no-print">
+    <!-- 1. REGISTRO DE VENDAS & CAIXA -->
+    <section id="tabSales" class="tab-panel active no-print">
       <div class="kpi-grid">
         <div class="kpi-box green"><div class="kpi-label">Vendas Hoje</div><div class="kpi-val" id="kpiSalesToday">0,00 MT</div></div>
         <div class="kpi-box"><div class="kpi-label">Nº de Vendas Hoje</div><div class="kpi-val" id="kpiSalesCount">0</div></div>
-        <div class="kpi-box amber"><div class="kpi-label">Lucro Hoje</div><div class="kpi-val" id="kpiProfitToday">0,00 MT</div></div>
-        <div class="kpi-box red"><div class="kpi-label">Alertas Stock Baixo</div><div class="kpi-val" id="kpiLowStock">0</div></div>
+        <div class="kpi-box amber"><div class="kpi-label">Saldo do Caixa Hoje</div><div class="kpi-val" id="kpiCashNet">0,00 MT</div></div>
+        <div class="kpi-box red"><div class="kpi-label">Stock Baixo</div><div class="kpi-val" id="kpiLowStock">0</div></div>
       </div>
 
       <div class="pdv-grid">
         <div class="card">
-          <h3>1. Produtos Disponíveis em Stock</h3>
+          <h3>1. Selecionar Produto do Estoque</h3>
           <div class="grid-2" style="margin-bottom:10px;">
             <input type="text" id="pdvSearch" placeholder="🔍 Pesquisar produto...">
             <select id="pdvCatFilter"><option value="">Todas as Categorias</option></select>
           </div>
-          <div style="max-height:380px; overflow-y:auto;">
+          <div style="max-height:360px; overflow-y:auto;">
             <table class="data-table">
-              <thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Em Stock</th><th>Ação</th></tr></thead>
+              <thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Stock</th><th>Ação</th></tr></thead>
               <tbody id="pdvProductsBody"></tbody>
             </table>
           </div>
         </div>
 
         <div class="card">
-          <h3>2. Carrinho e Finalização</h3>
-          <div id="pdvCartList" style="min-height:140px; margin-bottom:12px;"></div>
+          <h3>2. Registrar Venda</h3>
+          <div id="pdvCartList" style="min-height:130px; margin-bottom:12px;"></div>
           <div class="grid-2">
             <div class="form-group"><label>Cliente</label><input type="text" id="pdvClient" placeholder="Consumidor Final"></div>
             <div class="form-group">
-              <label>Meio de Pagamento</label>
+              <label>Forma de Pagamento</label>
               <select id="pdvPayMethod">
-                <option value="Numerário">Numerário (Cash)</option>
+                <option value="Numerário">Numerário</option>
                 <option value="M-Pesa">M-Pesa</option>
                 <option value="e-Mola">e-Mola</option>
-                <option value="POS / Banco">POS / Banco</option>
+                <option value="Banco / POS">Banco / POS</option>
               </select>
             </div>
           </div>
           <div style="background:#f8fafc; padding:12px; border-radius:6px; border:1px solid #cbd5e1; margin:10px 0; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-weight:700;">TOTAL DA VENDA:</span>
+            <span style="font-weight:700;">TOTAL:</span>
             <span id="pdvCartTotal" style="font-size:20px; font-weight:800; color:#059669;">0,00 MT</span>
           </div>
           <div style="display:flex; gap:8px;">
-            <button id="btnFinalizeSale" class="btn btn-success" style="flex:1; justify-content:center; padding:12px;">✅ Concluir Venda</button>
-            <button id="btnSaleToInvoice" class="btn btn-primary" style="padding:12px;">📄 Emitir A4</button>
+            <button id="btnFinalizeSale" class="btn btn-success" style="flex:1; justify-content:center; padding:12px;">✅ Registrar Venda</button>
+            <button id="btnSaleToProforma" class="btn btn-primary" style="padding:12px;">📄 Enviar p/ Proforma</button>
           </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>💰 Caixa do Dia (Abertura, Saídas & Vendas Registradas)</h3>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="form-group"><label>Abertura de Caixa (MT)</label><input type="number" id="inputCashOpening" min="0" step="0.01" placeholder="0.00"></div>
+          <div class="form-group" style="justify-content:flex-end;"><button id="btnSetOpening" class="btn btn-primary">Guardar Abertura</button></div>
+          <div class="form-group"><label>Resumo Caixa (Abertura + Vendas - Saídas)</label><input type="text" id="cashSummaryText" readonly value="0,00 MT"></div>
+        </div>
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div class="form-group"><label>Descrição de Saída / Despesa</label><input type="text" id="expDesc" placeholder="Ex: Transporte"></div>
+          <div class="form-group"><label>Valor da Saída (MT)</label><input type="number" id="expAmount" min="0" step="0.01"></div>
+          <div class="form-group" style="justify-content:flex-end;"><button id="btnAddExpense" class="btn btn-danger">➖ Registrar Saída</button></div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead><tr><th>Hora</th><th>Tipo</th><th>Descrição / Cliente</th><th>Pagamento</th><th>Valor</th></tr></thead>
+            <tbody id="cashMovementsBody"></tbody>
+          </table>
         </div>
       </div>
     </section>
 
-    <!-- ABA 2: MOSTRAR PRODUTOS EM STOCK -->
-    <section id="tabStock" class="tab-panel no-print">
-      <div class="kpi-grid">
-        <div class="kpi-box"><div class="kpi-label">Total de Itens Cadastrados</div><div class="kpi-val" id="stkTotalItems">0</div></div>
-        <div class="kpi-box green"><div class="kpi-label">Unidades Totais em Armazém</div><div class="kpi-val" id="stkTotalUnits">0</div></div>
-        <div class="kpi-box amber"><div class="kpi-label">Valor de Custo em Stock</div><div class="kpi-val" id="stkTotalCostVal">0,00 MT</div></div>
-        <div class="kpi-box green"><div class="kpi-label">Valor Potencial de Venda</div><div class="kpi-val" id="stkTotalSellVal">0,00 MT</div></div>
-      </div>
-
+    <!-- 2. MOSTRAR PRODUTOS EM STOCK -->
+    <section id="tabStockList" class="tab-panel no-print">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-          <h3 style="border:none; margin:0;">📋 Lista Completa de Produtos em Stock</h3>
+          <h3 style="border:none; margin:0;">📦 Produtos em Stock</h3>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <select id="stockCatFilter" style="width:200px;"><option value="">Todas as Categorias</option></select>
-            <input type="text" id="stockSearch" placeholder="🔍 Pesquisar nome ou código..." style="width:230px;">
+            <input type="text" id="stockSearch" placeholder="🔍 Pesquisar produto..." style="width:220px;">
           </div>
         </div>
         <div style="overflow-x:auto;">
           <table class="data-table">
             <thead>
-              <tr><th>Cód</th><th>Produto</th><th>Categoria</th><th>Unid</th><th>Custo</th><th>Venda</th><th>Em Stock</th><th>Estado</th><th>Ações Rápidas</th></tr>
+              <tr><th>Cód</th><th>Produto</th><th>Categoria</th><th>Unid</th><th>Preço</th><th>Em Stock</th><th>Estado</th><th>Ação</th></tr>
             </thead>
             <tbody id="stockTableBody"></tbody>
           </table>
@@ -249,109 +262,61 @@
       </div>
     </section>
 
-    <!-- ABA 3: ADICIONAR STOCK & CATEGORIAS -->
-    <section id="tabAddStock" class="tab-panel no-print">
+    <!-- 3. ADICIONAR STOCK & CATEGORIAS -->
+    <section id="tabStockAdd" class="tab-panel no-print">
       <div class="grid-2">
         <div class="card">
-          <h3>🏷️ Gerir Categorias de Produtos</h3>
+          <h3>🏷️ Categorias dos Produtos</h3>
           <div style="display:flex; gap:8px; margin-bottom:12px;">
-            <input type="text" id="newCatName" placeholder="Ex: Tubos PVC, Ferragens, Elétrica, Serviços...">
-            <button id="btnAddCategory" class="btn btn-primary">+ Criar</button>
+            <input type="text" id="newCatName" placeholder="Ex: Tubos, Ferragens, Elétrica...">
+            <button id="btnAddCategory" class="btn btn-primary">+ Adicionar</button>
           </div>
           <div id="categoriesList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
         </div>
 
         <div class="card">
-          <h3>📥 Reposição Rápida de Stock (Entrada de Mercadoria)</h3>
+          <h3>📥 Adicionar Stock a Produto Existente</h3>
           <div class="grid-2">
-            <div class="form-group">
-              <label>Selecionar Produto Existente</label>
-              <select id="quickRestockSelect"></select>
-            </div>
-            <div class="form-group">
-              <label>Quantidade a Adicionar</label>
-              <input type="number" id="quickRestockQty" min="1" step="1" value="10">
-            </div>
+            <div class="form-group"><label>Produto</label><select id="quickRestockSelect"></select></div>
+            <div class="form-group"><label>Quantidade a Adicionar</label><input type="number" id="quickRestockQty" min="1" step="1" value="10"></div>
           </div>
-          <button id="btnQuickRestock" class="btn btn-success" style="width:100%; justify-content:center;">➕ Somar ao Stock Atual</button>
+          <button id="btnQuickRestock" class="btn btn-success" style="width:100%; justify-content:center;">➕ Adicionar Stock</button>
         </div>
       </div>
 
       <div class="card">
-        <h3>🆕 Cadastrar Novo Produto no Stock</h3>
+        <h3>🆕 Cadastrar Novo Produto</h3>
         <div class="grid-4">
-          <div class="form-group"><label>Código / Ref</label><input type="text" id="prodCode" placeholder="Ex: PRD-01"></div>
+          <div class="form-group"><label>Código</label><input type="text" id="prodCode" placeholder="Ex: PRD-01"></div>
           <div class="form-group"><label>Nome do Produto *</label><input type="text" id="prodName" placeholder="Ex: Tubo PVC 50mm"></div>
-          <div class="form-group"><label>Categoria *</label><select id="prodCategory"></select></div>
+          <div class="form-group"><label>Categoria</label><select id="prodCategory"></select></div>
           <div class="form-group"><label>Unidade</label><input type="text" id="prodUnit" value="Unid"></div>
           <div class="form-group"><label>Preço de Custo (MT)</label><input type="number" id="prodCost" min="0" step="0.01" value="0"></div>
           <div class="form-group"><label>Preço de Venda (MT) *</label><input type="number" id="prodPrice" min="0" step="0.01" value="0"></div>
           <div class="form-group"><label>Quantidade Inicial *</label><input type="number" id="prodQty" min="0" step="0.01" value="0"></div>
-          <div class="form-group"><label>Stock Mínimo (Alerta)</label><input type="number" id="prodMin" min="0" step="1" value="5"></div>
+          <div class="form-group"><label>Alerta Stock Mínimo</label><input type="number" id="prodMin" min="0" step="1" value="5"></div>
         </div>
-        <button id="btnSaveProduct" class="btn btn-primary" style="margin-top:8px;">💾 Guardar Produto no Stock</button>
+        <button id="btnSaveProduct" class="btn btn-primary" style="margin-top:8px;">💾 Guardar Produto</button>
       </div>
     </section>
 
-    <!-- ABA 4: CAIXA DIÁRIO -->
-    <section id="tabCash" class="tab-panel no-print">
-      <div class="kpi-grid">
-        <div class="kpi-box"><div class="kpi-label">Abertura do Caixa</div><div class="kpi-val" id="cashOpenVal">0,00 MT</div></div>
-        <div class="kpi-box green"><div class="kpi-label">Entradas (Vendas Hoje)</div><div class="kpi-val" id="cashInVal">0,00 MT</div></div>
-        <div class="kpi-box red"><div class="kpi-label">Saídas / Despesas</div><div class="kpi-val" id="cashOutVal">0,00 MT</div></div>
-        <div class="kpi-box amber"><div class="kpi-label">Saldo Final em Caixa</div><div class="kpi-val" id="cashNetVal">0,00 MT</div></div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <h3>🔓 Abertura de Caixa & Saídas</h3>
-          <div class="grid-2">
-            <div class="form-group"><label>Valor de Abertura (MT)</label><input type="number" id="inputCashOpening" min="0" step="0.01" placeholder="0.00"></div>
-            <div class="form-group" style="justify-content:flex-end;"><button id="btnSetOpening" class="btn btn-primary">Definir Abertura</button></div>
-          </div>
-          <hr style="margin:14px 0; border:none; border-top:1px solid #e2e8f0;">
-          <div class="grid-3">
-            <div class="form-group"><label>Descrição da Saída</label><input type="text" id="expDesc" placeholder="Ex: Transporte / Compra"></div>
-            <div class="form-group"><label>Valor (MT)</label><input type="number" id="expAmount" min="0" step="0.01"></div>
-            <div class="form-group" style="justify-content:flex-end;"><button id="btnAddExpense" class="btn btn-danger">➖ Lançar Saída</button></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>💳 Totais por Carteira / Pagamento (Hoje)</h3>
-          <table class="data-table">
-            <thead><tr><th>Meio de Pagamento</th><th>Total Recebido</th></tr></thead>
-            <tbody id="cashByMethodBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>🧾 Extrato de Movimentos do Dia</h3>
-        <table class="data-table">
-          <thead><tr><th>Hora</th><th>Movimento</th><th>Descrição / Cliente</th><th>Carteira</th><th>Valor</th></tr></thead>
-          <tbody id="cashMovementsBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ABA 5: COTAÇÕES & FATURAS A4 -->
-    <section id="tabDocs" class="tab-panel">
+    <!-- 4. FATURA PROFORMA (A4) -->
+    <section id="tabProforma" class="tab-panel">
       <div class="doc-workspace">
         <div class="no-print">
           <div class="card">
-            <h3>1. Documento Comercial A4</h3>
+            <h3>1. Dados da Fatura Proforma</h3>
             <div class="grid-2">
               <div class="form-group">
-                <label>Tipo</label>
+                <label>Tipo de Documento</label>
                 <select id="docType">
-                  <option value="COTAÇÃO (PROFORMA)">Cotação (Proforma)</option>
+                  <option value="FATURA PROFORMA">Fatura Proforma</option>
+                  <option value="COTAÇÃO">Cotação</option>
                   <option value="FATURA">Fatura</option>
-                  <option value="FATURA-RECIBO">Fatura-Recibo</option>
                   <option value="RECIBO">Recibo</option>
                 </select>
               </div>
-              <div class="form-group"><label>Nº Doc</label><input type="text" id="docNumber" value="DOC-2026/001"></div>
+              <div class="form-group"><label>Nº Documento</label><input type="text" id="docNumber" value="PF-2026/001"></div>
               <div class="form-group"><label>Data</label><input type="date" id="docDate"></div>
               <div class="form-group"><label>Validade</label><input type="date" id="docValidUntil"></div>
               <div class="form-group"><label>Cliente</label><input type="text" id="clientName" placeholder="Nome do Cliente"></div>
@@ -364,16 +329,16 @@
               <div class="form-group"><label>Desconto</label><input type="number" id="discountValue" value="0" min="0" step="0.01"></div>
               <div class="form-group"><label>Moeda</label><select id="currencySymbol"><option value="MT">MT</option><option value="USD">USD</option></select></div>
             </div>
-            <div class="form-group"><label>Observações</label><textarea id="docNotes" rows="2">Pagamento à vista ou 50% na adjudicação.</textarea></div>
+            <div class="form-group"><label>Observações</label><textarea id="docNotes" rows="2">Validade da proforma conforme prazo indicado.</textarea></div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
-              <button id="btnAddDocRow" class="btn btn-sm btn-primary">+ Linha</button>
+              <button id="btnAddDocRow" class="btn btn-sm btn-primary">+ Item</button>
               <button id="btnPrintDoc" class="btn btn-sm btn-success">🖨️ Imprimir / PDF</button>
               <button id="btnPngDoc" class="btn btn-sm btn-warning">🖼️ PNG</button>
-              <button id="btnConvertDocToSale" class="btn btn-sm btn-primary">🛒 Converter em Venda</button>
+              <button id="btnConvertDocToSale" class="btn btn-sm btn-primary">🛒 Registrar como Venda</button>
             </div>
           </div>
           <div class="card">
-            <h3>2. Itens do Documento</h3>
+            <h3>2. Itens da Proforma</h3>
             <div id="docItemsEditor"></div>
           </div>
         </div>
@@ -392,8 +357,8 @@
                 </div>
               </div>
               <div style="text-align:right; min-width:180px;">
-                <div class="doc-badge" id="previewDocType">COTAÇÃO (PROFORMA)</div>
-                <p style="font-size:11px;"><strong>Nº:</strong> <span id="previewDocNumber">DOC-2026/001</span></p>
+                <div class="doc-badge" id="previewDocType">FATURA PROFORMA</div>
+                <p style="font-size:11px;"><strong>Nº:</strong> <span id="previewDocNumber">PF-2026/001</span></p>
                 <p style="font-size:11px;"><strong>Data:</strong> <span id="previewDocDate">--/--/----</span></p>
                 <p style="font-size:11px;"><strong>Validade:</strong> <span id="previewDocValid">--/--/----</span></p>
               </div>
@@ -429,7 +394,7 @@
               <div class="sig-block"><div class="sig-space"></div><div class="sig-line">O Cliente</div></div>
               <div class="sig-block"><div class="sig-space"><img id="previewStamp" src="" alt="Carimbo" style="display:none;"></div><div class="sig-line">A Administração</div></div>
             </div>
-            <footer class="sheet-footer">GestorPro • Licença Oficial: <span id="footerLicenseTag">---</span></footer>
+            <footer class="sheet-footer">Sistema Único • Licença Oficial: <span id="footerLicenseTag">---</span></footer>
           </div>
         </div>
       </div>
@@ -472,7 +437,7 @@
 
   <script>
     const MASTER_SECRET = "LOFORTE_COMMERCIAL_SUITE_2026_ECDSA_HMAC_MASTER_KEY_994812";
-    const STORAGE_LIC_KEY = "gestorPro_signed_license_v2";
+    const STORAGE_LIC_KEY = "sistemaUnico_signed_license_v1";
     let verifiedLicense = null;
 
     async function computeHmacDigits(message, length = 14) {
@@ -492,20 +457,25 @@
       return Date.UTC(2026, 0, 1) + days * 86400000;
     }
 
+    // Aceita tanto codigos de 20 digitos com prefixo 10 (ProformaPro) como 20 (GestorPro)
     async function verifyNumericLicense(rawCode, expectedNuit = null) {
       try {
         if (!rawCode) return null;
         const digitsOnly = rawCode.replace(/\D/g, '');
-        if (digitsOnly.length === 20 && digitsOnly.startsWith('20')) {
-          if (!expectedNuit || expectedNuit.length < 4) return null;
+        if (digitsOnly.length === 20 && expectedNuit && expectedNuit.length >= 4) {
+          const prefix = digitsOnly.slice(0, 2);
+          if (prefix !== '10' && prefix !== '20') return null;
           const expBlock = digitsOnly.slice(2, 6);
           const providedSig = digitsOnly.slice(6, 20);
           const expMs = decodeExpiryDays(expBlock);
           if (expMs !== null && expMs < Date.now()) return null;
-          const expectedSig = await computeHmacDigits(`GP2|${expectedNuit}|${expBlock}`, 14);
+
+          const tag = prefix === '20' ? 'GP2' : 'PP1';
+          const expectedSig = await computeHmacDigits(`${tag}|${expectedNuit}|${expBlock}`, 14);
           if (providedSig !== expectedSig) return null;
+
           const formatted = `${digitsOnly.slice(0,4)}-${digitsOnly.slice(4,8)}-${digitsOnly.slice(8,12)}-${digitsOnly.slice(12,16)}-${digitsOnly.slice(16,20)}`;
-          return { lic_id: formatted, product: 'gestorpro-v2', nuit: expectedNuit };
+          return { lic_id: formatted, nuit: expectedNuit };
         }
         return null;
       } catch (e) { return null; }
@@ -513,12 +483,12 @@
 
     async function checkBootLicense() {
       const savedToken = localStorage.getItem(STORAGE_LIC_KEY);
-      const savedNuit = localStorage.getItem('gestorPro_bound_nuit') || state.company.nuit;
+      const savedNuit = localStorage.getItem('sistemaUnico_bound_nuit') || state.company.nuit;
       const payload = await verifyNumericLicense(savedToken, savedNuit);
       if (payload) {
         verifiedLicense = payload;
         state.company.nuit = payload.nuit;
-        localStorage.setItem('gestorPro_bound_nuit', payload.nuit);
+        localStorage.setItem('sistemaUnico_bound_nuit', payload.nuit);
         document.getElementById('licenseOverlay').style.display = 'none';
         document.getElementById('footerLicenseTag').textContent = `${payload.lic_id} • NUIT ${payload.nuit}`;
         applyCompanyUI();
@@ -534,23 +504,23 @@
         color: "#0f4c81", address: "Moçambique", contact: "+258 84 000 0000",
         bank: "Millennium BIM • M-Pesa • e-Mola", logo: "", stamp: ""
       },
-      categories: JSON.parse(localStorage.getItem('gp_categories') || '["Geral", "Materiais", "Ferragens", "Serviços"]'),
-      products: JSON.parse(localStorage.getItem('gp_products') || '[]'),
-      sales: JSON.parse(localStorage.getItem('gp_sales') || '[]'),
-      expenses: JSON.parse(localStorage.getItem('gp_expenses') || '[]'),
-      cashOpening: JSON.parse(localStorage.getItem('gp_cash_opening') || '{}')
+      categories: JSON.parse(localStorage.getItem('su_categories') || '["Geral", "Materiais", "Ferragens", "Serviços"]'),
+      products: JSON.parse(localStorage.getItem('su_products') || '[]'),
+      sales: JSON.parse(localStorage.getItem('su_sales') || '[]'),
+      expenses: JSON.parse(localStorage.getItem('su_expenses') || '[]'),
+      cashOpening: JSON.parse(localStorage.getItem('su_cash_opening') || '{}')
     };
 
     let cart = [];
-    let docItems = [{ desc: "Serviço / Produto", unit: "Unid", qty: 1, price: 0 }];
+    let docItems = [{ desc: "Produto / Serviço", unit: "Unid", qty: 1, price: 0 }];
 
     function saveState() {
-      localStorage.setItem('gp_company', JSON.stringify(state.company));
-      localStorage.setItem('gp_categories', JSON.stringify(state.categories));
-      localStorage.setItem('gp_products', JSON.stringify(state.products));
-      localStorage.setItem('gp_sales', JSON.stringify(state.sales));
-      localStorage.setItem('gp_expenses', JSON.stringify(state.expenses));
-      localStorage.setItem('gp_cash_opening', JSON.stringify(state.cashOpening));
+      localStorage.setItem('su_company', JSON.stringify(state.company));
+      localStorage.setItem('su_categories', JSON.stringify(state.categories));
+      localStorage.setItem('su_products', JSON.stringify(state.products));
+      localStorage.setItem('su_sales', JSON.stringify(state.sales));
+      localStorage.setItem('su_expenses', JSON.stringify(state.expenses));
+      localStorage.setItem('su_cash_opening', JSON.stringify(state.cashOpening));
     }
 
     function todayISO() {
@@ -573,7 +543,7 @@
     });
 
     document.addEventListener('DOMContentLoaded', async () => {
-      const savedComp = localStorage.getItem('gp_company');
+      const savedComp = localStorage.getItem('su_company');
       if (savedComp) { try { state.company = { ...state.company, ...JSON.parse(savedComp) }; } catch (e) {} }
 
       document.getElementById('docDate').value = todayISO();
@@ -604,7 +574,7 @@
         const p = await verifyNumericLicense(t, n);
         if (!p) { document.getElementById('licError').style.display = 'block'; return; }
         localStorage.setItem(STORAGE_LIC_KEY, t);
-        localStorage.setItem('gestorPro_bound_nuit', p.nuit);
+        localStorage.setItem('sistemaUnico_bound_nuit', p.nuit);
         state.company.nuit = p.nuit;
         saveState();
         await checkBootLicense();
@@ -616,14 +586,12 @@
         deferredPrompt.userChoice.then(() => { deferredPrompt = null; document.getElementById('installAppBtn').style.display = 'none'; });
       });
 
-      // Categorias e Stock
       document.getElementById('btnAddCategory').addEventListener('click', () => {
         const cat = document.getElementById('newCatName').value.trim();
         if (!cat) return;
         if (!state.categories.includes(cat)) state.categories.push(cat);
         document.getElementById('newCatName').value = '';
-        saveState();
-        refreshAllViews();
+        saveState(); refreshAllViews();
       });
 
       document.getElementById('btnQuickRestock').addEventListener('click', () => {
@@ -632,9 +600,8 @@
         const prod = state.products.find(p => p.id === id);
         if (!prod || qty <= 0) return;
         prod.qty += qty;
-        saveState();
-        refreshAllViews();
-        alert(`Adicionadas +${qty} ${prod.unit} ao produto "${prod.name}"!`);
+        saveState(); refreshAllViews();
+        alert(`Adicionadas +${qty} ${prod.unit} em "${prod.name}".`);
       });
 
       document.getElementById('btnSaveProduct').addEventListener('click', saveProduct);
@@ -643,16 +610,12 @@
       document.getElementById('pdvSearch').addEventListener('input', renderPdvProducts);
       document.getElementById('pdvCatFilter').addEventListener('change', renderPdvProducts);
 
-      // PDV
       document.getElementById('btnFinalizeSale').addEventListener('click', finalizeSale);
-      document.getElementById('btnSaleToInvoice').addEventListener('click', sendCartToInvoice);
+      document.getElementById('btnSaleToProforma').addEventListener('click', sendCartToProforma);
 
-      // Caixa
       document.getElementById('btnSetOpening').addEventListener('click', () => {
-        const val = Math.max(0, parseFloat(document.getElementById('inputCashOpening').value) || 0);
-        state.cashOpening[todayISO()] = val;
-        saveState();
-        renderCashTab();
+        state.cashOpening[todayISO()] = Math.max(0, parseFloat(document.getElementById('inputCashOpening').value) || 0);
+        saveState(); renderCashAndSales();
       });
       document.getElementById('btnAddExpense').addEventListener('click', () => {
         const desc = document.getElementById('expDesc').value.trim();
@@ -661,24 +624,21 @@
         state.expenses.unshift({ date: todayISO(), time: new Date().toTimeString().slice(0, 5), desc, amount });
         document.getElementById('expDesc').value = '';
         document.getElementById('expAmount').value = '';
-        saveState();
-        renderCashTab();
+        saveState(); renderCashAndSales();
       });
 
-      // Docs A4
       document.getElementById('btnAddDocRow').addEventListener('click', () => { docItems.push({ desc: '', unit: 'Unid', qty: 1, price: 0 }); renderDocEditor(); updateDocPreview(); });
       document.getElementById('btnPrintDoc').addEventListener('click', () => window.print());
       document.getElementById('btnPngDoc').addEventListener('click', () => {
         if (typeof html2canvas === 'undefined') return;
         html2canvas(document.getElementById('invoiceSheet'), { scale: 2 }).then(c => {
-          const a = document.createElement('a'); a.download = 'documento_gestorpro.png'; a.href = c.toDataURL('image/png'); a.click();
+          const a = document.createElement('a'); a.download = 'fatura_proforma.png'; a.href = c.toDataURL('image/png'); a.click();
         });
       });
       document.getElementById('btnConvertDocToSale').addEventListener('click', convertDocToSale);
       ['docType', 'docNumber', 'docDate', 'docValidUntil', 'clientName', 'clientNuit', 'clientPhone', 'clientAddress', 'taxRate', 'discountValue', 'docNotes']
         .forEach(id => document.getElementById(id).addEventListener('input', updateDocPreview));
 
-      // Empresa & Backup
       document.getElementById('btnOpenSettings').addEventListener('click', () => { applyCompanyUI(); document.getElementById('settingsModal').style.display = 'flex'; });
       document.getElementById('btnCloseSettings').addEventListener('click', () => document.getElementById('settingsModal').style.display = 'none');
       document.getElementById('btnSaveSettings').addEventListener('click', () => {
@@ -700,13 +660,7 @@
     });
 
     function refreshAllViews() {
-      renderCategoriesUI();
-      renderPdvProducts();
-      renderCart();
-      renderStockTable();
-      renderCashTab();
-      renderDocEditor();
-      updateDocPreview();
+      renderCategoriesUI(); renderPdvProducts(); renderCart(); renderStockTable(); renderCashAndSales(); renderDocEditor(); updateDocPreview();
     }
 
     function renderCategoriesUI() {
@@ -715,45 +669,31 @@
       const pdvFilter = document.getElementById('pdvCatFilter');
       const stkFilter = document.getElementById('stockCatFilter');
       const restockSel = document.getElementById('quickRestockSelect');
+      const oldPdv = pdvFilter.value, oldStk = stkFilter.value;
 
-      const oldPdv = pdvFilter.value;
-      const oldStk = stkFilter.value;
-
-      catList.innerHTML = '';
-      prodSel.innerHTML = '';
+      catList.innerHTML = ''; prodSel.innerHTML = '';
       pdvFilter.innerHTML = '<option value="">Todas as Categorias</option>';
       stkFilter.innerHTML = '<option value="">Todas as Categorias</option>';
 
       state.categories.forEach((cat, idx) => {
         const chip = document.createElement('span');
-        chip.className = 'badge-cat';
-        chip.style.padding = '5px 10px';
-        chip.textContent = cat + ' ';
+        chip.className = 'badge-cat'; chip.style.padding = '5px 10px'; chip.textContent = cat + ' ';
         if (state.categories.length > 1) {
-          const x = document.createElement('b');
-          x.textContent = '✕';
-          x.style.cursor = 'pointer';
+          const x = document.createElement('b'); x.textContent = '✕'; x.style.cursor = 'pointer';
           x.onclick = () => { state.categories.splice(idx, 1); saveState(); refreshAllViews(); };
           chip.appendChild(x);
         }
         catList.appendChild(chip);
-
         [prodSel, pdvFilter, stkFilter].forEach(sel => {
-          const opt = document.createElement('option');
-          opt.value = cat; opt.textContent = cat;
-          sel.appendChild(opt);
+          const opt = document.createElement('option'); opt.value = cat; opt.textContent = cat; sel.appendChild(opt);
         });
       });
-
-      pdvFilter.value = oldPdv;
-      stkFilter.value = oldStk;
+      pdvFilter.value = oldPdv; stkFilter.value = oldStk;
 
       restockSel.innerHTML = '';
       state.products.forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p.id;
-        opt.textContent = `${p.name} (Atual: ${p.qty} ${p.unit})`;
-        restockSel.appendChild(opt);
+        const opt = document.createElement('option'); opt.value = p.id;
+        opt.textContent = `${p.name} (Atual: ${p.qty} ${p.unit})`; restockSel.appendChild(opt);
       });
     }
 
@@ -766,80 +706,58 @@
       const price = Math.max(0, parseFloat(document.getElementById('prodPrice').value) || 0);
       const qty = Math.max(0, parseFloat(document.getElementById('prodQty').value) || 0);
       const min = Math.max(0, parseFloat(document.getElementById('prodMin').value) || 0);
-
       if (!name) { alert('Insira o nome do produto.'); return; }
+
       const existing = state.products.find(p => p.code.toLowerCase() === code.toLowerCase());
-      if (existing) {
-        existing.name = name; existing.category = category; existing.unit = unit;
-        existing.cost = cost; existing.price = price; existing.qty += qty; existing.min = min;
-      } else {
-        state.products.push({ id: Date.now().toString(), code, name, category, unit, cost, price, qty, min });
-      }
+      if (existing) { existing.name = name; existing.category = category; existing.unit = unit; existing.cost = cost; existing.price = price; existing.qty += qty; existing.min = min; }
+      else { state.products.push({ id: Date.now().toString(), code, name, category, unit, cost, price, qty, min }); }
+
       ['prodCode', 'prodName'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('prodQty').value = '0';
-      saveState();
-      refreshAllViews();
-      alert('Produto guardado no stock com sucesso!');
+      saveState(); refreshAllViews();
+      alert('Produto guardado no estoque!');
     }
 
     function renderStockTable() {
       const q = document.getElementById('stockSearch').value.toLowerCase();
       const cat = document.getElementById('stockCatFilter').value;
-      const tbody = document.getElementById('stockTableBody');
-      tbody.innerHTML = '';
-
-      let lowCount = 0, totalUnits = 0, totalCost = 0, totalSell = 0;
+      const tbody = document.getElementById('stockTableBody'); tbody.innerHTML = '';
+      let lowCount = 0;
 
       state.products.forEach((p, idx) => {
-        totalUnits += p.qty;
-        totalCost += p.qty * p.cost;
-        totalSell += p.qty * p.price;
         if (p.qty <= p.min) lowCount++;
-
         if (cat && p.category !== cat) return;
         if (q && !p.name.toLowerCase().includes(q) && !p.code.toLowerCase().includes(q)) return;
 
         const tr = document.createElement('tr');
-        const tdCode = document.createElement('td'); tdCode.textContent = p.code;
-        const tdName = document.createElement('td'); tdName.style.fontWeight = '600'; tdName.textContent = p.name;
-        const tdCat = document.createElement('td'); tdCat.innerHTML = `<span class="badge-cat">${p.category || 'Geral'}</span>`;
-        const tdUnit = document.createElement('td'); tdUnit.textContent = p.unit;
-        const tdCost = document.createElement('td'); tdCost.textContent = formatMoney(p.cost);
-        const tdPrice = document.createElement('td'); tdPrice.textContent = formatMoney(p.price);
-        const tdQty = document.createElement('td'); tdQty.style.fontWeight = '700'; tdQty.textContent = String(p.qty);
-
-        const tdStatus = document.createElement('td');
+        const td1 = document.createElement('td'); td1.textContent = p.code;
+        const td2 = document.createElement('td'); td2.style.fontWeight = '600'; td2.textContent = p.name;
+        const td3 = document.createElement('td'); td3.innerHTML = `<span class="badge-cat">${p.category || 'Geral'}</span>`;
+        const td4 = document.createElement('td'); td4.textContent = p.unit;
+        const td5 = document.createElement('td'); td5.textContent = formatMoney(p.price);
+        const td6 = document.createElement('td'); td6.style.fontWeight = '700'; td6.textContent = String(p.qty);
+        const td7 = document.createElement('td');
         const badge = document.createElement('span');
         badge.className = p.qty <= p.min ? 'stock-low' : 'stock-ok';
-        badge.textContent = p.qty <= p.min ? 'Stock Baixo' : 'Disponível';
-        tdStatus.appendChild(badge);
+        badge.textContent = p.qty <= p.min ? 'Stock Baixo' : 'Em Stock';
+        td7.appendChild(badge);
 
-        const tdAct = document.createElement('td');
+        const td8 = document.createElement('td');
         const btnAdd = document.createElement('button'); btnAdd.className = 'btn btn-sm btn-success'; btnAdd.textContent = '+ Stock';
-        btnAdd.onclick = () => {
-          const add = parseFloat(prompt(`Adicionar quantas unidades em "${p.name}"?`, '10'));
-          if (add > 0) { p.qty += add; saveState(); refreshAllViews(); }
-        };
+        btnAdd.onclick = () => { const add = parseFloat(prompt(`Adicionar em "${p.name}":`, '10')); if (add > 0) { p.qty += add; saveState(); refreshAllViews(); } };
         const btnDel = document.createElement('button'); btnDel.className = 'btn btn-sm btn-danger'; btnDel.style.marginLeft = '4px'; btnDel.textContent = '✕';
-        btnDel.onclick = () => { if (confirm('Eliminar produto?')) { state.products.splice(idx, 1); saveState(); refreshAllViews(); } };
-        tdAct.append(btnAdd, btnDel);
+        btnDel.onclick = () => { if (confirm('Remover produto?')) { state.products.splice(idx, 1); saveState(); refreshAllViews(); } };
+        td8.append(btnAdd, btnDel);
 
-        tr.append(tdCode, tdName, tdCat, tdUnit, tdCost, tdPrice, tdQty, tdStatus, tdAct);
-        tbody.appendChild(tr);
+        tr.append(td1, td2, td3, td4, td5, td6, td7, td8); tbody.appendChild(tr);
       });
-
       document.getElementById('kpiLowStock').textContent = String(lowCount);
-      document.getElementById('stkTotalItems').textContent = String(state.products.length);
-      document.getElementById('stkTotalUnits').textContent = String(totalUnits);
-      document.getElementById('stkTotalCostVal').textContent = formatMoney(totalCost);
-      document.getElementById('stkTotalSellVal').textContent = formatMoney(totalSell);
     }
 
     function renderPdvProducts() {
       const q = document.getElementById('pdvSearch').value.toLowerCase();
       const cat = document.getElementById('pdvCatFilter').value;
-      const tbody = document.getElementById('pdvProductsBody');
-      tbody.innerHTML = '';
+      const tbody = document.getElementById('pdvProductsBody'); tbody.innerHTML = '';
 
       state.products.forEach(p => {
         if (cat && p.category !== cat) return;
@@ -850,11 +768,9 @@
         const td3 = document.createElement('td'); td3.textContent = formatMoney(p.price);
         const td4 = document.createElement('td'); td4.textContent = `${p.qty} ${p.unit}`;
         const td5 = document.createElement('td');
-        const btn = document.createElement('button'); btn.className = 'btn btn-sm btn-primary'; btn.textContent = '+ Vender'; btn.disabled = p.qty <= 0;
+        const btn = document.createElement('button'); btn.className = 'btn btn-sm btn-primary'; btn.textContent = '+'; btn.disabled = p.qty <= 0;
         btn.onclick = () => addToCart(p.id);
-        td5.appendChild(btn);
-        tr.append(td1, td2, td3, td4, td5);
-        tbody.appendChild(tr);
+        td5.appendChild(btn); tr.append(td1, td2, td3, td4, td5); tbody.appendChild(tr);
       });
     }
 
@@ -862,20 +778,15 @@
       const prod = state.products.find(p => p.id === prodId);
       if (!prod || prod.qty <= 0) return;
       const item = cart.find(c => c.prodId === prodId);
-      if (item) {
-        if (item.qty + 1 > prod.qty) { alert('Stock insuficiente!'); return; }
-        item.qty += 1;
-      } else {
-        cart.push({ prodId: prod.id, name: prod.name, unit: prod.unit, cost: prod.cost, price: prod.price, qty: 1 });
-      }
+      if (item) { if (item.qty + 1 > prod.qty) { alert('Stock insuficiente!'); return; } item.qty += 1; }
+      else { cart.push({ prodId: prod.id, name: prod.name, unit: prod.unit, cost: prod.cost, price: prod.price, qty: 1 }); }
       renderCart();
     }
 
     function renderCart() {
-      const box = document.getElementById('pdvCartList');
-      box.innerHTML = '';
+      const box = document.getElementById('pdvCartList'); box.innerHTML = '';
       let total = 0;
-      if (cart.length === 0) box.innerHTML = '<p style="font-size:12px; color:#64748b;">Carrinho vazio. Selecione produtos à esquerda.</p>';
+      if (cart.length === 0) box.innerHTML = '<p style="font-size:12px; color:#64748b;">Selecione produtos para registrar a venda.</p>';
       cart.forEach((c, idx) => {
         const sub = c.qty * c.price; total += sub;
         const row = document.createElement('div');
@@ -890,71 +801,55 @@
 
     function finalizeSale() {
       if (cart.length === 0) { alert('Adicione pelo menos 1 produto.'); return; }
-      let total = 0, profit = 0;
+      let total = 0;
       for (const c of cart) {
         const prod = state.products.find(p => p.id === c.prodId);
         if (!prod || prod.qty < c.qty) { alert(`Stock insuficiente para ${c.name}`); return; }
       }
       for (const c of cart) {
         const prod = state.products.find(p => p.id === c.prodId);
-        prod.qty -= c.qty;
-        total += c.qty * c.price;
-        profit += c.qty * (c.price - c.cost);
+        prod.qty -= c.qty; total += c.qty * c.price;
       }
       state.sales.unshift({
         id: Date.now().toString(), date: todayISO(), time: new Date().toTimeString().slice(0, 5),
         client: document.getElementById('pdvClient').value.trim() || 'Consumidor Final',
-        method: document.getElementById('pdvPayMethod').value, items: [...cart], total, profit
+        method: document.getElementById('pdvPayMethod').value, items: [...cart], total
       });
       cart = []; document.getElementById('pdvClient').value = '';
-      saveState(); refreshAllViews();
-      alert('Venda concluída, stock atualizado e entrada registada no caixa!');
+      saveState(); refreshAllViews(); alert('Venda registrada e estoque atualizado!');
     }
 
-    function sendCartToInvoice() {
+    function sendCartToProforma() {
       if (cart.length === 0) return;
       docItems = cart.map(c => ({ desc: c.name, unit: c.unit, qty: c.qty, price: c.price }));
-      document.getElementById('docType').value = 'FATURA-RECIBO';
+      document.getElementById('docType').value = 'FATURA PROFORMA';
       document.getElementById('clientName').value = document.getElementById('pdvClient').value;
-      document.querySelector('[data-tab="tabDocs"]').click();
+      document.querySelector('[data-tab="tabProforma"]').click();
     }
 
-    function renderCashTab() {
+    function renderCashAndSales() {
       const today = todayISO();
       const opening = Number(state.cashOpening[today] || 0);
       const todaySales = state.sales.filter(s => s.date === today);
       const todayExp = state.expenses.filter(e => e.date === today);
       const totalIn = todaySales.reduce((acc, s) => acc + s.total, 0);
-      const totalProfit = todaySales.reduce((acc, s) => acc + s.profit, 0);
       const totalOut = todayExp.reduce((acc, e) => acc + e.amount, 0);
+      const net = opening + totalIn - totalOut;
 
       document.getElementById('kpiSalesToday').textContent = formatMoney(totalIn);
       document.getElementById('kpiSalesCount').textContent = String(todaySales.length);
-      document.getElementById('kpiProfitToday').textContent = formatMoney(totalProfit);
-      document.getElementById('cashOpenVal').textContent = formatMoney(opening);
-      document.getElementById('cashInVal').textContent = formatMoney(totalIn);
-      document.getElementById('cashOutVal').textContent = formatMoney(totalOut);
-      document.getElementById('cashNetVal').textContent = formatMoney(opening + totalIn - totalOut);
-
-      const byMethod = {};
-      todaySales.forEach(s => { byMethod[s.method] = (byMethod[s.method] || 0) + s.total; });
-      const mBody = document.getElementById('cashByMethodBody'); mBody.innerHTML = '';
-      Object.entries(byMethod).forEach(([m, v]) => {
-        const tr = document.createElement('tr');
-        const td1 = document.createElement('td'); td1.textContent = m;
-        const td2 = document.createElement('td'); td2.textContent = formatMoney(v);
-        tr.append(td1, td2); mBody.appendChild(tr);
-      });
+      document.getElementById('kpiCashNet').textContent = formatMoney(net);
+      document.getElementById('cashSummaryText').value = formatMoney(net);
 
       const movBody = document.getElementById('cashMovementsBody'); movBody.innerHTML = '';
       todaySales.forEach(s => {
         const tr = document.createElement('tr');
-        [s.time, 'ENTRADA (Venda)', s.client, s.method, `+ ${formatMoney(s.total)}`].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+        [s.time, 'Venda', s.client, s.method, `+ ${formatMoney(s.total)}`].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
         movBody.appendChild(tr);
       });
       todayExp.forEach(e => {
         const tr = document.createElement('tr');
-        [e.time, 'SAÍDA (Despesa)', e.desc, 'Caixa', `- ${formatMoney(e.amount)}`].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+        [e.time, 'Saída', e.desc, 'Caixa', `- ${formatMoney(e.amount)}`].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
         movBody.appendChild(tr);
       });
     }
@@ -1012,10 +907,10 @@
       });
       state.sales.unshift({
         id: Date.now().toString(), date: todayISO(), time: new Date().toTimeString().slice(0, 5),
-        client: document.getElementById('clientName').value || 'Cliente Fatura',
-        method: 'Fatura / Banco', items: [...docItems], total, profit: 0
+        client: document.getElementById('clientName').value || 'Cliente Proforma',
+        method: 'Proforma / Banco', items: [...docItems], total
       });
-      saveState(); refreshAllViews(); alert('Documento convertido em venda e registado no caixa!');
+      saveState(); refreshAllViews(); alert('Registrado como venda e estoque atualizado!');
     }
 
     function applyCompanyUI() {
@@ -1048,7 +943,7 @@
 
     function exportBackup() {
       const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(state, null, 2));
-      const a = document.createElement('a'); a.href = dataStr; a.download = `backup_gestorpro_${state.company.nuit}.json`; a.click();
+      const a = document.createElement('a'); a.href = dataStr; a.download = `backup_sistema_unico_${state.company.nuit}.json`; a.click();
     }
 
     function importBackup(e) {
@@ -1064,8 +959,8 @@
           if (Array.isArray(parsed.expenses)) state.expenses = parsed.expenses;
           if (parsed.cashOpening) state.cashOpening = parsed.cashOpening;
           saveState(); applyCompanyUI(); refreshAllViews();
-          alert(`Backup completo restaurado! (NUIT ${verifiedLicense.nuit} preservado)`);
-        } catch (err) { alert('Ficheiro de backup inválido.'); }
+          alert(`Backup restaurado! (NUIT ${verifiedLicense.nuit} mantido)`);
+        } catch (err) { alert('Ficheiro inválido.'); }
       };
       r.readAsText(f);
     }
